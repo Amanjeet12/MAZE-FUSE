@@ -48,5 +48,6 @@
 <div id="roundMenu" class="overlay modal" hidden><div class="dialog"><small class="heading" id="resultLabel"></small><h2 id="resultTitle">Paused</h2><p id="resultDesc"></p><button id="resume" class="primary">Resume</button><button id="again" class="primary">Play again</button><button id="backLobby">Back to lobby</button><button id="soundToggle" aria-pressed="true">Sound: on</button><label class="graphics-control">Graphics quality<select data-graphics-quality aria-label="Graphics quality"><option value="auto">Auto (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small data-graphics-status aria-live="polite"></small></label><button id="quit" class="back">Main menu</button></div></div>
 <div id="graphicsLoading" class="overlay modal" role="status" aria-live="polite" hidden><div class="graphics-loading-box"><span class="graphics-spinner" aria-hidden="true"></span><strong>Preparing arena…</strong><small>Loading graphics</small></div></div>
 <div id="toast" role="status" hidden></div>
+<script src="/socket.io/socket.io.js"></script>
 <script type="module" src="/client.mjs"></script>
 </body></html>

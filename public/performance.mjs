@@ -109,6 +109,7 @@ export class Diagnostics{
   this.lastRefresh=0
   this.syncSamples=[]
   this.lastSync=null
+  this.lastSnapshot=null
   this.gpuSamples=[]
   this.gpu=null
   this.panel=null
@@ -143,7 +144,7 @@ export class Diagnostics{
   if(!this.enabled){this.enabled=true;this.mount();this.panel.hidden=false}
   this.capture={frames:[],gpu:[],network:[],longTasks:[],start:stamp(),activeMs:0}
   this.report=null;this.pending=null;this.status='Recording starts during gameplay'
-  this.lastSync=null;this.syncSamples=[];this.gpuSamples=[]
+  this.lastSync=null;this.lastSnapshot=null;this.syncSamples=[];this.gpuSamples=[]
   this.gpu?.reset()
   try{
    if(typeof PerformanceObserver!=='undefined'&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){
@@ -213,6 +214,19 @@ export class Diagnostics{
   this.syncSamples.push(row);if(this.syncSamples.length>KEEP)this.syncSamples.shift()
   if(this.capture)this.capture.network.push(row)
  }
+ // Socket.IO RTT and state-arrival pacing are different measurements.
+ networkPing(elapsed,ok){
+  if(!this.active)return
+  const row={type:'ping',rttMs:ok?round(elapsed):null,ok,gapMs:null}
+  this.syncSamples.push(row);if(this.syncSamples.length>KEEP)this.syncSamples.shift()
+  if(this.capture)this.capture.network.push(row)
+ }
+ networkSnapshot(){
+  if(!this.active)return
+  const at=stamp(),gap=this.lastSnapshot===null?null:at-this.lastSnapshot
+  this.lastSnapshot=at
+  if(this.capture)this.capture.network.push({type:'snapshot',rttMs:null,ok:true,gapMs:gap===null?null:round(gap)})
+ }
  finish(reason){
   const c=this.capture
   if(!c)return
@@ -238,9 +252,9 @@ export class Diagnostics{
    },
    byScenario:{idle:summarize(f=>!f.moving&&!f.bombs&&!f.flames),moving:summarize(f=>f.moving),hudRefresh:summarize(f=>f.hudRefreshed),bombsPresent:summarize(f=>f.bombs>0),explosions:summarize(f=>f.flames>0||f.explosions>0),bots:summarize(f=>f.bots>0),online:summarize(f=>f.online)},
    gpu:{supported:!!this.gpu?.ext,timing:summarizeNumbers(c.gpu.map(f=>f.ms)),samples:c.gpu},
-   network:{rtt:summarizeNumbers(c.network.filter(r=>r.ok).map(r=>r.rttMs)),gap:summarizeNumbers(c.network.filter(r=>r.ok).map(r=>r.gapMs)),failures:c.network.filter(r=>!r.ok).length,samples:c.network},
+   network:{transport:c.frames.some(f=>f.transport==='socket.io')?'socket.io':null,rtt:summarizeNumbers(c.network.filter(r=>r.ok).map(r=>r.rttMs)),gap:summarizeNumbers(c.network.filter(r=>r.ok).map(r=>r.gapMs)),failures:c.network.filter(r=>!r.ok).length,samples:c.network},
    longTasks:c.longTasks,slowestFrames:top,frames:c.frames,
-   notes:['Frame intervals use requestAnimationFrame timestamps, not actual display presentation timestamps.','Render CPU measures JavaScript/driver command submission. GPU timings are optional sampled WebGL query results.','Online RTT includes response decoding and represents round-trip request duration, not an authoritative server CPU profile.','GPU queries are sampled every eighth active frame and results are polled every fourth frame without blocking for completion. No room codes, tokens or player names are collected.','The graphics section records actual applied tiers, pixel ratios, shadow resolution, and shadow redraws. Use fixed quality for controlled comparisons; Auto may change tier mid-capture.','Over 20 ms is an approximate pacing indicator for a 60 FPS target.','1% low FPS is 1000 divided by mean frame duration of the slowest 1% of samples.','Long tasks include browser main-thread activity during the recording session, including paused time.','Profiling adds a small amount of CPU and GPU instrumentation overhead. Use a second run with diagnostics disabled to compare perceived smoothness.']
+   notes:['Frame intervals use requestAnimationFrame timestamps, not actual display presentation timestamps.','Render CPU measures JavaScript/driver command submission. GPU timings are optional sampled WebGL query results.','Online Socket.IO RTT is measured using ping acknowledgements; network gap is measured between pushed state snapshots. Neither measures server CPU time.','GPU queries are sampled every eighth active frame and results are polled every fourth frame without blocking for completion. No room codes, tokens or player names are collected.','The graphics section records actual applied tiers, pixel ratios, shadow resolution, and shadow redraws. Use fixed quality for controlled comparisons; Auto may change tier mid-capture.','Over 20 ms is an approximate pacing indicator for a 60 FPS target.','1% low FPS is 1000 divided by mean frame duration of the slowest 1% of samples.','Long tasks include browser main-thread activity during the recording session, including paused time.','Profiling adds a small amount of CPU and GPU instrumentation overhead. Use a second run with diagnostics disabled to compare perceived smoothness.']
   }
   this.status=reason+' · '+c.frames.length+' frames saved'
   this.paint(true)

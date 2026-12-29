@@ -4,6 +4,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRoomService } from './rooms.mjs';
+import { attachRoomSockets } from './socket.mjs';
 import { STEP } from '../public/engine.mjs';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
@@ -71,7 +72,9 @@ export function createApp() {
       console.error(error);
     }
   });
-  // Rooms continue at 25 Hz even between client HTTP requests.
+  // Same port for the website, the compatibility HTTP API, and Socket.IO.
+  server.io=attachRoomSockets(server,rooms);
+  // Rooms continue at 25 Hz independently of network messages.
   const timer=setInterval(()=>rooms.tick(),STEP);
   timer.unref();
   server.once('close',()=>clearInterval(timer));

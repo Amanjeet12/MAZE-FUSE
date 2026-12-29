@@ -1,6 +1,7 @@
 import {W,H,cell,center,colors,createGame,controls,advance,makeField,interpolationAlpha} from './engine.mjs'
 import {Scene} from './scene.mjs'
 import {RoomMovement,ROOM_POLL_MS} from './room-movement.mjs'
+import {RoomSocket} from './room-socket.mjs'
 import {GraphicsQuality,validQuality,qualityLabel} from './graphics-quality.mjs'
 import {visualTheme,roomTheme,isChristmas,christmasMapColors} from './christmas-theme.mjs'
 import {SpatialAudio} from './spatial-audio.mjs'
@@ -30,9 +31,10 @@ for(const el of document.querySelectorAll('[data-graphics-quality]'))el.onchange
 }
 syncGraphicsUI()
 window.addEventListener('resize',syncGraphicsUI)
-let layout='classic',theme='temple',screen='menu',g=null,meId='you',mode='battle',room=null,paused=false,finished=false,yaw=0,pitch=0,seq=0,drops=0,onlineBusy=false,roundStamp=0,lastTick=performance.now(),lastStep=Date.now(),eventId=0
-let loadingRound=null,lastPreview=-Infinity,lastStat=0,pollTimer=0,toastTimer=0,lockWanted=false,drag=null,roundNonce=0,busy=false
-const token=crypto.randomUUID(),keys=new Set(),held=new Set()
+let layout='classic',theme='temple',screen='menu',g=null,meId='you',mode='battle',room=null,paused=false,finished=false,yaw=0,pitch=0,seq=0,drops=0,roundStamp=0,lastTick=performance.now(),lastStep=Date.now(),eventId=0
+let loadingRound=null,lastPreview=-Infinity,lastStat=0,toastTimer=0,lockWanted=false,drag=null,busy=false
+const keys=new Set(),held=new Set()
+let transport=null,inputTimer=0,pingTimer=0,roomActionBusy=false,lastLobbyInput=-Infinity
 const audio=new SpatialAudio()
 const christmasMusic=new Audio(new URL('./christmas-music.wav',import.meta.url))
 christmasMusic.loop=true;christmasMusic.volume=.3
@@ -145,7 +147,8 @@ function setGame(newGame,id){
  }
 }
 function local(escape=false){
- saveName();room=null;clearRoomMotion();mode=escape?'escape':'battle';roundNonce++
+ if(busy)return
+ saveName();room=null;clearRoomMotion();mode=escape?'escape':'battle'
  const players=[{id:'you',name:name(),skin:0,bot:false}]
  if(!escape)for(let j=1;j<4;j++)players.push({id:'bot'+j,name:['','Frost Bomber','Ice Runner','Gift Mimic'][j],skin:j,bot:true})
  setGame(createGame(players,layout,theme,mode,Date.now()),'you');enterPointer();try{audio.tone('plant')}catch{}
@@ -167,7 +170,7 @@ function pause(){
 function resume(){
  audio.unlock();paused=false;graphics.reset();$('roundMenu').hidden=true;syncChristmasMusic();enterPointer()
 }
-function drop(){if(screen==='game'&&!loadingRound&&!paused&&!finished&&g.clock>=g.start){drops++}}
+function drop(){if(screen==='game'&&!loadingRound&&!paused&&!finished&&g.clock>=g.start&&(!room||transport?.ready)){drops++}}
 function result(){
  if(finished)return;finished=true;freeze();unlock();syncChristmasMusic()
  const p=g.players.find(p=>p.id===meId),won=g.winner===meId
@@ -178,14 +181,11 @@ function result(){
  if(room&&room.players[0]?.id!==meId)$('resultDesc').textContent+=' · Waiting for host'
 }
 function retire(){
- const old=room;room=null;clearRoomMotion();roundNonce++;clearTimeout(pollTimer);onlineBusy=false;freeze();unlock();paused=finished=false;show('menu');preview()
- if(old)request({action:'leave',code:old.code}).catch(()=>{})
-}
-async function request(data){
- const response=await fetch('/api/room',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,...data}),signal:AbortSignal.timeout(6000)})
- const value=await response.json()
- if(value.error)throw new Error(value.error)
- return value
+ const old=room,previous=transport;transport=null;room=null;clearRoomMotion();clearInterval(inputTimer);clearInterval(pingTimer);roomActionBusy=false;freeze();unlock();paused=finished=false;show('menu');preview()
+ if(previous){
+  if(old&&previous.ready)previous.action({action:'leave',code:old.code}).catch(()=>{}).finally(()=>previous.close())
+  else previous.close()
+ }
 }
 function lobbyView(){
  audio.stopAll();clearRoomMotion();show('lobby');g=null;$('codeShow').textContent=room.code
@@ -207,36 +207,56 @@ function accept(r,timing={receivedAt:performance.now(),rtt:0}){
   setGame(r.game,r.me)
  }else lobbyView()
 }
-async function poll(nonce){
- if(!room||nonce!==roundNonce)return
- if(onlineBusy){pollTimer=setTimeout(()=>poll(nonce),ROOM_POLL_MS);return}
- onlineBusy=true
- const localRoom=room,started=performance.now()
- let netStart=null
- try{
+function startRoomTimers(){
+ clearInterval(inputTimer);clearInterval(pingTimer);lastLobbyInput=-Infinity
+ inputTimer=setInterval(()=>{
+  if(!room||!transport?.ready)return
+  const now=performance.now(),active=screen==='game'&&!finished
+  if(!active&&now-lastLobbyInput<750)return
+  lastLobbyInput=now
   const c=getInput();if(paused||finished||document.hidden){c.mx=c.mz=0}
-  if(diagnostics.active&&screen==='game')netStart=performance.now()
-  const r=await request({action:'sync',code:localRoom.code,round:g?.start,...c})
-  if(nonce===roundNonce){
-   if(netStart!==null)diagnostics.sync(performance.now()-netStart,true)
-   netStart=null
-   const receivedAt=performance.now();accept(r,{receivedAt,rtt:receivedAt-started})
-  }
- }catch(e){if(nonce===roundNonce){if(netStart!==null)diagnostics.sync(performance.now()-netStart,false);if(/expired|missing/.test(e.message)){retire();toast(e.message);return}toast('Reconnecting to room…')}}
- finally{if(nonce===roundNonce){onlineBusy=false;pollTimer=setTimeout(()=>poll(nonce),Math.max(0,(screen==='game'&&!finished?ROOM_POLL_MS:750)-(performance.now()-started)))}}
+  transport.input({round:g?.start,...c})
+ },ROOM_POLL_MS)
+ pingTimer=setInterval(()=>{
+  if(room&&screen==='game'&&transport?.ready)transport.ping((elapsed,ok)=>diagnostics.networkPing(elapsed,ok))
+ },1000)
 }
 async function connect(action){
  if(busy)return;busy=true;saveName()
+ let candidate
  try{
-  const started=performance.now(),r=await request({action,code:$('roomCode').value.toUpperCase(),name:name(),layout,theme:roomTheme(theme)})
-  const receivedAt=performance.now();roundNonce++;clearRoomMotion();room=r;accept(r,{receivedAt,rtt:receivedAt-started});poll(roundNonce)
- }catch(e){toast(e.message||'Could not connect')}
+  candidate=new RoomSocket({token:crypto.randomUUID(),
+   onState:(r,timing)=>{
+    if(transport!==candidate||room?.code!==r.code)return
+    if(screen==='game')diagnostics.networkSnapshot()
+    accept(r,timing)
+   },
+   onStatus:(status,result)=>{
+    if(transport!==candidate||!room)return
+    if(status==='disconnected'){
+     freeze();clearRoomMotion();diagnostics.networkPing(0,false);toast('Connection lost. Reconnecting to room…')
+    }else if(status==='restored'){
+     // Never replay stale movement or bomb presses from a broken connection.
+     freeze();clearRoomMotion()
+     const p=result.state.game?.players.find(p=>p.id===result.state.me)
+     if(p){seq=Math.max(seq,p.lastSeq);drops=p.lastDrop}
+     accept(result.state,result.timing);toast('Reconnected to room')
+    }
+   },
+   onExpired:message=>{if(transport===candidate){retire();toast(message)}}
+  })
+  transport=candidate
+  const {state:r,timing}=await candidate.enter({action,code:$('roomCode').value.toUpperCase(),name:name(),layout,theme:roomTheme(theme)})
+  if(transport!==candidate)return
+  clearRoomMotion();room=r;accept(r,timing);startRoomTimers()
+ }catch(e){candidate?.close();if(transport===candidate)transport=null;toast(e.message||'Could not connect')}
  finally{busy=false}
 }
 async function roomAction(action){
- if(!room)return
- const old=room.code
- try{const started=performance.now(),r=await request({action,code:old}),receivedAt=performance.now();if(room?.code===old)accept(r,{receivedAt,rtt:receivedAt-started})}catch(e){toast(e.message)}
+ if(!room||!transport||roomActionBusy)return
+ const old=room.code,connection=transport;roomActionBusy=true
+ try{const {state:r,timing}=await connection.action({action,code:old});if(transport===connection&&room?.code===old)accept(r,timing)}catch(e){toast(e.message)}
+ finally{if(transport===connection)roomActionBusy=false}
 }
 $('solo').onclick=()=>local(false);$('escape').onclick=()=>local(true)
 $('create').onclick=()=>connect('create');$('join').onclick=()=>{$('joinBox').hidden=false;$('roomCode').focus()}
@@ -330,7 +350,7 @@ function frame(t){
     if(!p?.alive&&g.winner===null){g.winner='';g.result='eliminated'}
    }
   }
-  networkView=room&&p?roomMotion.sample(t,readInput(),!paused&&!finished&&!document.hidden&&p.alive):null
+  networkView=room&&p?roomMotion.sample(t,readInput(),!!transport?.ready&&!paused&&!finished&&!document.hidden&&p.alive):null
   if(profile){profile.simulation=performance.now()-mark;mark=performance.now()}
   if(g.winner!==null)result()
   for(const ev of g.events)if(ev.id>eventId){
@@ -365,7 +385,7 @@ function frame(t){
     moving:networkView?networkView.local.moving:!!p&&(p.mx!==0||p.mz!==0),handsVisible:scene.hands.visible,planting:scene.hands.planting,
     cameraYaw:yaw,cameraPitch:pitch,cameraX:scene.camera.position.x,cameraZ:scene.camera.position.z,
     bombs:g.bombs.length,flames:g.flames.length,explosions,particles:scene.particleCount,
-    bots:g.players.filter(p=>p.bot&&p.alive).length,online:!!room,layout:g.layout,theme:scene.theme,mode:g.mode,hudRefreshed,graphicsMode:graphics.mode,graphicsTier:graphics.tier,qualityChanged,
+    bots:g.players.filter(p=>p.bot&&p.alive).length,online:!!room,transport:room?'socket.io':null,layout:g.layout,theme:scene.theme,mode:g.mode,hudRefreshed,graphicsMode:graphics.mode,graphicsTier:graphics.tier,qualityChanged,
     pixelRatio:scene.renderer.getPixelRatio(),shadowSize:scene.graphics.shadowSize,shadowHz:scene.graphics.shadowHz,shadowUpdated:scene.shadowUpdated,particleDensity:scene.graphics.particles,
     interpolationDelayMs:networkView?.delay??null,predictionAgeMs:networkView?.predictionAge??null,predictionCorrection:networkView?.correction??null
    })

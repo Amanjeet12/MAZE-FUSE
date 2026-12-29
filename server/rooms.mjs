@@ -45,7 +45,11 @@ export function createRoomService({ now = Date.now } = {}) {
     const time=now();
     for(const [code,r] of rooms){
       if(time-r.updated>TTL){rooms.delete(code);continue;}
-      tickGame(r,time);
+      if(r.game&&r.game.winner===null){tickGame(r,time);r.rev++;}
+      const count=r.players.length;
+      r.players=r.players.filter(p=>time-p.seen<25000);
+      if(r.players.length!==count)r.rev++;
+      if(!r.players.length)rooms.delete(code);
     }
   }
   function handle(d) {
@@ -84,7 +88,8 @@ export function createRoomService({ now = Date.now } = {}) {
     const r = rooms.get(String(d.code || '').toUpperCase());
     if (!r) return error('Room expired or missing.');
     let me = r.players.find(p => p.token === token);
-    r.players = r.players.filter(p => time - p.seen < 25000 || p === me);
+    if(me && time-me.seen>=25000) return error('Room session expired.');
+    r.players = r.players.filter(p => time - p.seen < 25000);
     const g = r.game;
     if (!me) {
       if (action !== 'join') return error('Room session expired.');
@@ -95,6 +100,7 @@ export function createRoomService({ now = Date.now } = {}) {
       r.players.push(me);
     }
     const host = r.players[0] === me;
+    if(['start','bots','lobby'].includes(action)&&!host)return error('Only the host can do that.',403);
     me.seen = time;
     r.updated = time;
     if (action === 'leave') r.players = r.players.filter(p => p !== me);
@@ -129,5 +135,22 @@ export function createRoomService({ now = Date.now } = {}) {
     return present(r, me, time);
   }
 
-  return { handle, tick };
+  // Read-only personalized snapshot. Inputs refresh membership; pushing a
+  // snapshot does not extend a disconnected player's lifetime.
+  function snapshot(code,token){
+    const r=rooms.get(code), time=now();
+    if(!r||time-r.updated>TTL)return error('Room expired or missing.');
+    const me=r.players.find(p=>p.token===token);
+    if(!me||time-me.seen>=25000)return error('Room session expired.');
+    return present(r,me,time);
+  }
+  function disconnect(code,token){
+    const r=rooms.get(code),member=r?.players.find(p=>p.token===token);
+    if(!member)return;
+    tickGame(r,now());
+    const p=r.game?.players.find(p=>p.id===member.id);
+    if(p){p.mx=p.mz=0;}
+    r.rev++;
+  }
+  return { handle, tick, snapshot, disconnect };
 }
