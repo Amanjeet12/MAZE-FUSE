@@ -27,8 +27,19 @@ body[data-theme="christmas"] #vignette{background:radial-gradient(ellipse at cen
 
 /* Graphics presets are local to this device and available before or during a match. */
 .graphics-control{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;row-gap:2px;max-width:550px;margin:14px 0 0;color:#c5d2ce;font-size:13px;font-weight:650}
-.graphics-control select{min-width:145px;max-width:100%;min-height:36px;border:1px solid #5d736e;border-radius:7px;background:#142626;color:#edf5f0;padding:6px 10px;font:600 13px system-ui;cursor:pointer}
+.graphics-control select{min-width:145px;max-width:100%;min-height:36px;border:1px solid #66857a;border-radius:9px;background:#1b3431;color:#edf5f0;padding:7px 12px;font:600 13px system-ui;cursor:pointer;transition:border-color .2s,background-color .2s,box-shadow .2s}
+.graphics-control select:hover{border-color:#f4ba51;background-color:#25433d}
 .graphics-control select:focus-visible{outline:2px solid #f4ba51;outline-offset:2px}
+@supports (appearance:base-select){
+ .graphics-control select,.graphics-control select::picker(select){appearance:base-select}
+ .graphics-control select::picker-icon{color:#f4ba51;transition:rotate .2s}
+ .graphics-control select:open::picker-icon{rotate:180deg}
+ .graphics-control select::picker(select){border:1px solid #66857a;border-radius:10px;background:#142a28;padding:5px;box-shadow:0 12px 28px #0008;margin-top:5px}
+ .graphics-control option{padding:9px 11px;border-radius:6px;color:#edf5f0;cursor:pointer}
+ .graphics-control option:hover,.graphics-control option:focus{background:#294b42}
+ .graphics-control option:checked{background:#345546;color:#ffcc73}
+ .graphics-control option::checkmark{color:#f4ba51;margin-right:8px}
+}
 .graphics-control small{grid-column:1/-1;color:#a5beb3;font:12px system-ui;min-height:15px}
 .dialog .graphics-control{margin:12px 0 8px}
 #graphicsLoading{z-index:5;pointer-events:none;background:#09171dd9;overflow:hidden}
