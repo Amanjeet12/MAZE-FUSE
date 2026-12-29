@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MAZE FUSE • First Person</title>
+<link rel="stylesheet" href="/game.css">
+</head>
+<body>
+<div id="world" aria-label="3D maze arena"></div>
+<div id="vignette"></div>
+<main id="menu" class="overlay">
+ <section class="mainpanel">
+  <div class="logo"><div class="mark"><i></i><b></b></div><span>MAZE<span class="accent">FUSE</span></span></div>
+  <h1>Light the fuse.<br>Find your way out.</h1>
+  <p class="sub">A first-person blast battle. Choose your arena and enter the maze.</p>
+  <label class="field">Player name<input id="name" maxlength="14" placeholder="Explorer" autocomplete="off"></label>
+  <label class="heading">SELECT MAP</label>
+  <div id="maps">
+   <button class="map active" data-layout="classic" data-theme="temple"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Classic ruins</strong><small>Open grid · Temple</small></button>
+   <button class="map" data-layout="maze" data-theme="temple"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Labyrinth</strong><small>Twisting paths · Temple</small></button>
+   <button class="map" data-layout="maze" data-theme="neon"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Neon maze</strong><small>Twisting paths · Night</small></button>
+   <button class="map" data-layout="maze" data-theme="christmas"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Christmas maze</strong><small>Snowy maze · Winter</small></button>
+  </div>
+  <label class="graphics-control">Graphics quality<select data-graphics-quality aria-label="Graphics quality"><option value="auto">Auto (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small data-graphics-status aria-live="polite"></small></label>
+  <div class="buttons"><button id="solo" class="primary">Play solo <small>VS 3 BOTS</small></button><button id="escape" class="secondary">Escape maze</button></div>
+  <div class="buttons smaller"><button id="create">Create room</button><button id="join">Join room</button></div>
+  <div class="hint"><span>WASD</span> Move <span>Mouse</span> Look <span>Space</span> Bomb</div>
+ </section>
+ <div class="corner">FIRST-PERSON / 3D</div>
+</main>
+<section id="lobby" class="overlay" hidden><div class="dialog">
+ <h2>Battle room</h2><p>Share the room code or invite link.</p>
+ <div id="codeShow" class="roomcode"></div><button id="copy">Copy invite link</button>
+ <div id="members"></div>
+ <button id="bots"></button><button id="start" class="primary">Start battle</button><button class="back" id="leave">Leave room</button>
+</div></section>
+<section id="joinBox" class="overlay modal" hidden><div class="dialog"><h2>Join a room</h2><form id="joinForm"><input id="roomCode" maxlength="6" placeholder="ROOM CODE" required autocomplete="off"><button class="primary">Join battle</button></form><button id="cancelJoin" class="back">Back</button></div></section>
+<div id="hud" hidden>
+ <div class="hud-top"><button id="pauseBtn" title="Menu" aria-label="Pause">Ⅱ</button><div class="timer"><span id="time">1:55</span><small id="mission">LAST PLAYER STANDING</small></div><div class="alive"><span id="alive">4/4</span><small>ALIVE</small></div></div>
+ <div id="countdown"></div>
+ <canvas id="minimap" width="180" height="156" aria-label="Maze minimap"></canvas>
+ <div id="crosshair"><b></b><i></i></div>
+ <div id="notice"></div>
+ <div id="stats"><div><span class="stat-icon bomb-icon">●</span><strong id="bombStat">1/1</strong><small>BOMBS</small></div><div><span class="stat-icon fire-icon">✦</span><strong id="rangeStat">2</strong><small>BLAST</small></div><div><span class="stat-icon speed-icon">»</span><strong id="speedStat">1</strong><small>SPEED</small></div></div>
+ <div id="helpLine">WASD Move  ·  Mouse Look  ·  Space Drop bomb  ·  Esc Menu</div>
+ <div id="touch"><div id="pad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><button id="dropBtn">BOMB</button></div>
+</div>
+<div id="roundMenu" class="overlay modal" hidden><div class="dialog"><small class="heading" id="resultLabel"></small><h2 id="resultTitle">Paused</h2><p id="resultDesc"></p><button id="resume" class="primary">Resume</button><button id="again" class="primary">Play again</button><button id="backLobby">Back to lobby</button><button id="soundToggle" aria-pressed="true">Sound: on</button><label class="graphics-control">Graphics quality<select data-graphics-quality aria-label="Graphics quality"><option value="auto">Auto (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small data-graphics-status aria-live="polite"></small></label><button id="quit" class="back">Main menu</button></div></div>
+<div id="graphicsLoading" class="overlay modal" role="status" aria-live="polite" hidden><div class="graphics-loading-box"><span class="graphics-spinner" aria-hidden="true"></span><strong>Preparing arena…</strong><small>Loading graphics</small></div></div>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="/client.mjs"></script>
+</body></html>
