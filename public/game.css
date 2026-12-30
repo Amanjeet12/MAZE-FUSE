@@ -116,3 +116,38 @@ body[data-theme="christmas"] #vignette{background:radial-gradient(ellipse at cen
 .graphics-option[aria-selected="true"] .quality-check{opacity:1}
 @media(max-width:400px){.graphics-control{grid-template-columns:1fr}.graphics-picker .graphics-trigger,.dialog .graphics-picker .graphics-trigger{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.quality-chevron{transition:none}}
+
+/* Feedback entry and form — no gameplay/rendering dependencies. */
+.feedback-entry{display:flex;align-items:center;gap:11px;max-width:550px;width:100%;margin-top:13px;padding:10px 13px;border:1px dashed #4d6966;background:#14282a;text-align:left;border-radius:9px;box-shadow:none}
+.feedback-entry:hover{background:#203b3c;border-color:#e7b75b}
+.feedback-entry-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:7px;background:#e8b65b1b;color:#f5c671;font-size:20px;flex:none}
+.feedback-entry>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+.feedback-entry strong{font-size:13px;color:#eef4f0}
+.feedback-entry small{font-size:11px;font-weight:500;color:#abc4bd}
+.feedback-arrow{color:#c6b47e;font-size:24px;line-height:1}
+.feedback-dialog{color:#eef4f0;background:#122527;border:1px solid #53726d;border-radius:15px;padding:24px;width:min(460px,calc(100vw - 26px));max-height:calc(100dvh - 30px);overflow:auto;box-shadow:0 20px 75px #0009}
+.feedback-dialog::backdrop{background:#071417d9}
+.feedback-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.feedback-heading h2{margin:0;font-size:26px;letter-spacing:-.035em}
+.feedback-heading button{height:32px;min-height:32px;width:32px;padding:0;flex:none;font-size:22px;border-color:#496760}
+.feedback-intro{margin:5px 0 20px;color:#b1c7c0;font-size:14px}
+.feedback-dialog form{display:grid;gap:8px}
+.feedback-label{font-size:13px;font-weight:700;color:#dce7e3}
+.feedback-label span{font-size:11px;font-weight:500;color:#a9bcb7}
+.feedback-dialog input:not(.feedback-trap),.feedback-dialog textarea,.feedback-dialog select{height:auto;width:100%;padding:11px 12px;border-radius:8px;background:#0e2225;border:1px solid #4e6d69;color:#f0f6f2;font:14px/1.5 system-ui;outline:none;user-select:text}
+.feedback-dialog select{appearance:none;padding-right:33px;cursor:pointer;color-scheme:dark}
+.feedback-select{position:relative}.feedback-select:after{content:'';pointer-events:none;position:absolute;right:14px;top:15px;width:8px;height:8px;border-bottom:2px solid #a7c0b6;border-right:2px solid #a7c0b6;transform:rotate(45deg)}
+.feedback-dialog textarea{resize:vertical;min-height:110px}
+.feedback-dialog input:focus,.feedback-dialog textarea:focus,.feedback-dialog select:focus{border-color:#f4ba51;box-shadow:0 0 0 2px #f4ba5126}
+.feedback-message-label{display:flex;align-items:center;justify-content:space-between}
+.feedback-message-label small{font-size:11px;color:#a5bbb3}
+.feedback-trap{position:absolute!important;height:1px!important;width:1px!important;padding:0!important;overflow:hidden;opacity:0;pointer-events:none}
+.feedback-privacy{margin-top:3px;color:#b3cbc2;font-size:12px;border-radius:7px;border:1px solid #3d5552;padding:8px 10px}
+.feedback-privacy summary{cursor:pointer;font-weight:650;color:#d8e5dc}
+.feedback-privacy p{margin:8px 0 0;line-height:1.5}
+.feedback-notice{margin:0;color:#a5bfb7;font-size:11px}
+#feedbackStatus:empty{display:none}
+#feedbackStatus{font-size:13px;padding:7px 9px;border-radius:6px;background:#24574a;color:#c4f8d8}
+#feedbackStatus[data-type="error"]{background:#512e2d;color:#ffd1bf}
+#submitFeedback{width:100%;margin-top:4px}
+@media(max-width:450px){.feedback-dialog{padding:17px}.feedback-heading h2{font-size:23px}}

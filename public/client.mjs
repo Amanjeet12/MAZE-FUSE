@@ -19,6 +19,7 @@ let savedQuality='auto'
 try{const v=localStorage.getItem('maze-fuse-graphics');if(validQuality(v))savedQuality=v}catch{}
 let scene
 try{scene=new Scene($('world'),savedQuality==='auto'?'medium':savedQuality)}catch(e){$('world').style.background='#243e39';$('toast').hidden=false;$('toast').textContent='WebGL 2 is required. Use a current browser with hardware acceleration.';for(const id of ['solo','escape','create','join'])$(id).disabled=true;throw e}
+document.body.dataset.feedbackWebgl2='true'
 const diagnostics=new Diagnostics(scene.renderer)
 const roomMotion=new RoomMovement()
 let networkView=null
@@ -31,6 +32,7 @@ const graphicsMenu=new GraphicsMenu(document,mode=>{
  try{localStorage.setItem('maze-fuse-graphics',graphics.mode)}catch{}
 })
 function syncGraphicsUI(){
+ document.body.dataset.feedbackGraphicsTier=graphics.tier
  const text=qualityLabel(graphics.tier)+' · render '+scene.renderer.getPixelRatio().toFixed(2)+'×'
  graphicsMenu.setMode(graphics.mode)
  for(const el of document.querySelectorAll('[data-graphics-status]'))el.textContent=text
@@ -84,6 +86,7 @@ function cancelWarmup(){
  loadingRound=null;$('graphicsLoading').hidden=true
 }
 function show(view){
+ if(view!=='menu'&&$('feedbackDialog')?.open)$('feedbackDialog').close()
  graphicsMenu.close()
  if(view!=='game')cancelWarmup()
  screen=view;for(const id of ['menu','lobby','hud'])$(id).hidden=(id==='hud'?view!=='game':id!==view)

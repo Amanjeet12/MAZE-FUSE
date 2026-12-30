@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Maze Fuse · Feedback inbox</title>
+<link rel="stylesheet" href="/game.css"><link rel="stylesheet" href="/feedback-admin.css">
+</head>
+<body class="feedback-admin">
+<main class="inbox">
+ <header class="inbox-header"><div class="logo"><span>MAZE<span class="accent">FUSE</span></span></div><a href="/">Back to game</a></header>
+ <h1>Feedback inbox</h1>
+ <section id="inboxLogin" class="inbox-login">
+  <form id="inboxForm"><label for="inboxKey">Private inbox access key</label><input id="inboxKey" type="password" required autocomplete="off" placeholder="Enter access key"><button class="primary" type="submit">Open inbox</button></form>
+ </section>
+ <p id="inboxStatus" role="status" aria-live="polite"></p>
+ <section id="inboxContent" hidden>
+  <div class="inbox-toolbar"><div><h2>Player feedback</h2><small id="inboxPageInfo"></small></div><button id="inboxRefresh" type="button">Refresh</button><button id="inboxLogout" type="button">Lock inbox</button></div>
+  <div id="inboxItems"></div>
+  <nav class="inbox-pagination" aria-label="Feedback pages"><button id="inboxPrev" type="button">Previous</button><button id="inboxNext" type="button">Next</button></nav>
+ </section>
+</main>
+<script type="module" src="/feedback-admin.mjs"></script>
+</body>
+</html>

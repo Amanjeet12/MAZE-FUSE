@@ -31,6 +31,7 @@
   </div>
   <div class="buttons"><button id="solo" class="primary">Play solo <small>VS 3 BOTS</small></button><button id="escape" class="secondary">Escape maze</button></div>
   <div class="buttons smaller"><button id="create">Create room</button><button id="join">Join room</button></div>
+  <button type="button" id="openFeedback" class="feedback-entry"><span class="feedback-entry-icon" aria-hidden="true">✦</span><span><strong>Help improve Maze Fuse</strong><small>Share an idea or report a problem</small></span><span class="feedback-arrow" aria-hidden="true">›</span></button>
   <div class="hint"><span>WASD</span> Move <span>Mouse</span> Look <span>Space</span> Bomb</div>
  </section>
  <div class="corner">FIRST-PERSON / 3D</div>
@@ -83,8 +84,26 @@
    <small data-graphics-status aria-live="polite"></small>
   </div><div id="voicePauseSlot"></div><button id="quit" class="back">Main menu</button></div></div>
 <div id="graphicsLoading" class="overlay modal" role="status" aria-live="polite" hidden><div class="graphics-loading-box"><span class="graphics-spinner" aria-hidden="true"></span><strong>Preparing arena…</strong><small>Loading graphics</small></div></div>
+<dialog id="feedbackDialog" class="feedback-dialog" aria-labelledby="feedbackTitle">
+ <div class="feedback-heading"><h2 id="feedbackTitle">Share feedback</h2><button id="closeFeedback" type="button" aria-label="Close feedback">×</button></div>
+ <p class="feedback-intro">What could make Maze Fuse better?</p>
+ <form id="feedbackForm">
+  <label class="feedback-label" for="feedbackCategory">Feedback type</label>
+  <div class="feedback-select"><select id="feedbackCategory" name="category"><option value="feature">Feature suggestion</option><option value="bug">Report a bug</option><option value="performance">Lag or performance</option><option value="maps">Map or graphics</option><option value="other">Other feedback</option></select></div>
+  <label class="feedback-label" for="feedbackNickname">Player nickname <span>(optional)</span></label>
+  <input id="feedbackNickname" name="nickname" maxlength="14" autocomplete="off" placeholder="Anonymous">
+  <div class="feedback-message-label"><label class="feedback-label" for="feedbackMessage">Your suggestion</label><small id="feedbackCounter">0 / 1500</small></div>
+  <textarea id="feedbackMessage" name="message" minlength="10" maxlength="1500" required rows="5" placeholder="Tell us what you would like to see next…"></textarea>
+  <input class="feedback-trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <details class="feedback-privacy"><summary>What information is included?</summary><p>Submitting sends your message, optional nickname, browser/OS, device and viewport category, language, time zone, selected arena, graphics quality and WebGL availability. Approximate country is included only if provided by our trusted network proxy. No GPS, raw IP address stored with feedback, account ID, microphone data or contacts. Network addresses are processed briefly for spam prevention. Please do not include sensitive personal information.</p></details>
+  <p class="feedback-notice">Basic device and game details are included to help diagnose issues. No location permission is requested.</p>
+  <div id="feedbackStatus" role="status" aria-live="polite"></div>
+  <button id="submitFeedback" class="primary" type="submit">Send feedback</button>
+ </form>
+</dialog>
 <div id="voiceAudio" hidden></div>
 <div id="toast" role="status" hidden></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="module" src="/client.mjs"></script>
+<script type="module" src="/feedback-form.mjs"></script>
 </body></html>

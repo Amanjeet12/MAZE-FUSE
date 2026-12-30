@@ -1,0 +1,29 @@
+html:has(body.feedback-admin),body.feedback-admin{height:auto;min-height:100%;overflow:auto;user-select:auto;background:#0d1e21;color:#e5f0ec}
+.inbox{max-width:1040px;padding:28px 22px 45px;margin:auto}
+.inbox-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #35504d;padding-bottom:16px}
+.inbox-header .logo{font-size:24px}
+.inbox-header a{color:#a8c7bb;text-decoration:none;font-size:13px}
+.inbox h1{font-size:clamp(28px,4vw,46px);margin:26px 0 20px}
+.inbox-login{max-width:440px;background:#14292b;border:1px solid #395b56;border-radius:12px;padding:20px}
+.inbox-login form{display:grid;gap:12px}
+.inbox-login label{font-size:14px;color:#c0d6cc;font-weight:600}
+#inboxStatus{font-size:13px;color:#f6cda0;white-space:pre-wrap}
+.inbox-toolbar{display:flex;align-items:center;gap:8px;margin:22px 0 14px}
+.inbox-toolbar>div{flex:1}.inbox-toolbar h2{font-size:18px;margin:0 0 2px}.inbox-toolbar small{color:#a2bdb4}
+.inbox-toolbar button,.inbox-pagination button{min-height:34px;padding:6px 12px;font-size:12px}
+#inboxItems{display:grid;gap:12px}
+.feedback-record{background:#14292b;border:1px solid #3b5a57;border-radius:12px;padding:18px;min-width:0}
+.record-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px;color:#a8c0b7;font-size:12px}
+.record-category{font-size:12px;font-weight:750;background:#e4b65922;border:1px solid #e4b65966;color:#f5d89d;border-radius:20px;padding:3px 9px}
+.record-head time{margin-left:auto;font-variant-numeric:tabular-nums}
+.record-message{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;margin:12px 0 15px}
+.record-details{font-size:12px;color:#b1c9bf}
+.record-details summary{cursor:pointer}
+.record-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.record-meta div{background:#0d2123;padding:9px;border-radius:6px;min-width:0}
+.record-meta dt{font-size:11px;color:#8fb0a7}.record-meta dd{margin:3px 0 0;color:#e0eee8;overflow-wrap:anywhere}
+.record-footer{border-top:1px solid #35514c;margin-top:14px;padding-top:12px;display:flex;align-items:center;gap:8px;font-size:12px}
+.record-footer select{background:#102426;color:#e4eee7;border:1px solid #59736a;border-radius:6px;padding:7px;color-scheme:dark}
+.record-footer button{margin-left:auto;font-size:12px;min-height:34px;padding:6px 10px;color:#ffbcae;background:#412d2d;border-color:#815349}
+.inbox-pagination{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+@media(max-width:600px){.inbox{padding:17px 13px}.record-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.record-head time{margin-left:0}.inbox-toolbar{flex-wrap:wrap}.inbox-toolbar>div{flex-basis:100%}.feedback-record{padding:13px}}

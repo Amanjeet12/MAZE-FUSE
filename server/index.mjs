@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRoomService } from './rooms.mjs';
 import { attachRoomSockets } from './socket.mjs';
+import { createFeedbackHandler } from './feedback.mjs';
 import { STEP } from '../public/engine.mjs';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
@@ -19,7 +20,8 @@ const types = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function createApp() {
+export function createApp({feedbackOptions} = {}) {
+  const feedback = createFeedbackHandler(feedbackOptions);
   const rooms = createRoomService();
   function json(res, status, body) {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -28,6 +30,7 @@ export function createApp() {
   const server=createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (await feedback(req,res,url,json)) return;
       if (req.method === 'POST' && url.pathname === '/api/room') {
         if (!req.headers['content-type']?.includes('application/json')) {
           return json(res, 400, { error: 'Expected JSON' });
@@ -61,7 +64,8 @@ export function createApp() {
       res.writeHead(200, {
         'Content-Type': types[path.extname(filename)],
         'Content-Length': info.size,
-        'Cache-Control': 'no-cache',
+        'Cache-Control': pathname==='/feedback-admin.html' ? 'no-store' : 'no-cache',
+        ...(pathname==='/feedback-admin.html' ? {'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex, nofollow'} : {}),
         'X-Content-Type-Options': 'nosniff',
       });
       if (req.method === 'HEAD') return res.end();
@@ -82,7 +86,7 @@ export function createApp() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const host = process.env.HOST || '127.0.0.1';
+  const host = process.env.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
   const port = Number(process.env.PORT || 5173);
   createApp().listen(port, host, () => console.log('Maze Fuse is running at http://' + host + ':' + port));
 }
