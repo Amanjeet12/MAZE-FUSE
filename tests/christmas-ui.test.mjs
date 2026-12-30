@@ -28,10 +28,11 @@ function fixture(){
  g.field[W+4]=2;g.field[W+10]=2
  return g
 }
-test('Christmas is a local presentation theme and existing server values remain unchanged',()=>{
- assert.equal(roomTheme(CHRISTMAS),'temple')
+test('Christmas is a shared presentation theme and a local selection cannot override the room',()=>{
+ assert.equal(roomTheme(CHRISTMAS),CHRISTMAS)
  assert.equal(roomTheme('neon'),'neon')
- assert.equal(visualTheme('temple',CHRISTMAS,true),CHRISTMAS)
+ assert.equal(visualTheme('temple',CHRISTMAS,true),'temple')
+ assert.equal(visualTheme(CHRISTMAS,'neon',true),CHRISTMAS)
  assert.equal(visualTheme('neon',CHRISTMAS,true),'neon')
  assert.equal(visualTheme('temple',CHRISTMAS,false),'temple')
  assert.equal(visualTheme(CHRISTMAS,CHRISTMAS,false),CHRISTMAS)
@@ -88,5 +89,15 @@ test('winter scenery has a small fixed batch count, no extra lights, and is remo
  s.setup(g,'neon')
  assert(!s.scene.children.some(o=>o.name.startsWith('christmas-')))
  watches.forEach(count=>assert.equal(count(),1))
+ s.cleanupRound()
+}))
+test('rendering the authoritative game snapshot selects the correct scene theme without any menu override',()=>withCanvas(()=>{
+ const s=mockScene()
+ for(const theme of ['temple','neon',CHRISTMAS]){
+  const g=fixture();g.theme=theme
+  s.setup(g)
+  assert.equal(s.theme,theme)
+  assert.equal(s.scene.children.some(o=>o.name.startsWith('christmas-')),theme===CHRISTMAS)
+ }
  s.cleanupRound()
 }))

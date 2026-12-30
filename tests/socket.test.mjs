@@ -137,3 +137,35 @@ test('Socket.IO selection sends model and server-assigned duplicate color to eve
  assert.deepEqual(d.state.game.players.map(p=>[p.characterId,p.variant]),round.game.players.map(p=>[p.characterId,p.variant]))
  assert(d.state.game.players.every(p=>!p.bot&&!p.enemyType))
 })
+
+test('all four host maps stay identical for every player even when guests send different arena selections',async t=>{
+ const {client,base}=await setup(t)
+ const html=await (await fetch(base)).text()
+ assert.match(html,/id="roomArena"/)
+ const arenas=[['classic','temple'],['maze','temple'],['maze','neon'],['maze','christmas']]
+ for(let i=0;i<arenas.length;i++){
+  const [layout,theme]=arenas[i],a=client(),b=client(),c=client()
+  const host=await a.enter({action:'create',layout,theme,name:'Host'})
+  const code=host.code
+  const [layout2,theme2]=arenas[(i+1)%arenas.length]
+  const [layout3,theme3]=arenas[(i+2)%arenas.length]
+  await b.enter({action:'join',code,layout:layout2,theme:theme2,characterId:'runner'})
+  await c.enter({action:'join',code,layout:layout3,theme:theme3,characterId:'mimic'})
+  await until(()=>a.state.players.length===3&&b.state.players.length===3)
+  for(const p of [a,b,c]){
+   assert.equal(p.state.layout,layout)
+   assert.equal(p.state.theme,theme)
+  }
+  const round=await a.action({action:'start',code,layout:layout2,theme:theme2})
+  await until(()=>b.state.game?.start===round.game.start&&c.state.game?.start===round.game.start)
+  for(const p of [a,b,c]){
+   assert.equal(p.state.game.layout,layout)
+   assert.equal(p.state.game.theme,theme)
+   assert.equal(p.state.game.mode,'battle')
+   assert.deepEqual(p.state.game.field,round.game.field)
+  }
+  assert.equal(b.state.game.players.find(p=>p.id===b.state.me).characterId,'runner')
+  assert.equal(c.state.game.players.find(p=>p.id===c.state.me).characterId,'mimic')
+  for(const p of [c,b,a]){await p.action({action:'leave',code});p.close()}
+ }
+})

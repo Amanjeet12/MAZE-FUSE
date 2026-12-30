@@ -1,13 +1,14 @@
-// The Christmas skin is presentation-only: no game state, collision,
-// physics, gameplay events or multiplayer protocol changes.
+// Christmas is a presentation skin shared by all members of a room.
+// The server selects the theme; collision and gameplay rules are unchanged.
 import * as T from './vendor/three.module.js'
 import {W,H} from './engine.mjs'
+import {normalizeTheme} from './arena-config.mjs'
 
 export const CHRISTMAS='christmas'
 export const isChristmas=theme=>theme===CHRISTMAS
-export const visualTheme=(gameTheme,selectedTheme,online=false)=>
- online&&selectedTheme===CHRISTMAS&&gameTheme==='temple'?CHRISTMAS:gameTheme
-export const roomTheme=theme=>theme===CHRISTMAS?'temple':theme
+// Kept for callers of earlier versions: never derive a room theme from the local menu.
+export const visualTheme=gameTheme=>normalizeTheme(gameTheme)
+export const roomTheme=normalizeTheme
 export const christmasMapColors=Object.freeze({wall:'#a8c4e3',crate:'#ca5349',floor:'#233b58'})
 const TAU=Math.PI*2
 const rand=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}

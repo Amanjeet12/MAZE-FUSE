@@ -7,7 +7,8 @@ import {CharacterPicker} from './character-picker.mjs'
 import {RoomVoice} from './room-voice.mjs'
 import {VoicePanel} from './voice-panel.mjs'
 import {GraphicsQuality,validQuality,qualityLabel} from './graphics-quality.mjs'
-import {visualTheme,roomTheme,isChristmas,christmasMapColors} from './christmas-theme.mjs'
+import {isChristmas,christmasMapColors} from './christmas-theme.mjs'
+import {arenaName,roomEntry} from './arena-config.mjs'
 import {SpatialAudio} from './spatial-audio.mjs'
 import {Diagnostics} from './performance.mjs'
 import {isLocalPlantEvent} from './viewmodel.mjs'
@@ -154,7 +155,7 @@ function setGame(newGame,id){
   audio.stopAll()
   roundStamp=g.start;eventId=0;paused=false;finished=false;drops=0;freeze()
   const p=g.players.find(p=>p.id===id)||g.players[0]
-  yaw=p.yaw;pitch=0;scene.setup(g,visualTheme(g.theme,theme,!!room));document.body.dataset.theme=scene.theme;scene.camera.position.set(p.x,.83,p.z);scene.camera.rotation.set(0,-yaw,0);audio.update(scene.camera,g.field);show('game')
+  yaw=p.yaw;pitch=0;scene.setup(g);document.body.dataset.theme=scene.theme;scene.camera.position.set(p.x,.83,p.z);scene.camera.rotation.set(0,-yaw,0);audio.update(scene.camera,g.field);show('game')
   warmupRound(g,p)
   syncChristmasMusic()
   $('mission').textContent=g.mode==='escape'?'FIND THE GREEN EXIT':'LAST PLAYER STANDING'
@@ -207,6 +208,7 @@ function retire(){
 }
 function lobbyView(){
  audio.stopAll();clearRoomMotion();show('lobby');g=null;$('codeShow').textContent=room.code
+ $('roomArena').textContent='Arena: '+arenaName(room.layout,room.theme)
  $('members').replaceChildren()
  for(let i=0;i<4;i++){
   const p=room.players[i],div=document.createElement('div'),title=document.createElement('b'),status=document.createElement('span')
@@ -271,7 +273,7 @@ async function connect(action){
    onExpired:message=>{if(transport===candidate){retire();toast(message)}}
   })
   transport=candidate
-  const {state:r,timing}=await candidate.enter({action,code:$('roomCode').value.toUpperCase(),name:name(),layout,theme:roomTheme(theme),characterId:selectedCharacter})
+  const {state:r,timing}=await candidate.enter(roomEntry({action,code:$('roomCode').value.toUpperCase(),name:name(),layout,theme,characterId:selectedCharacter}))
   if(transport!==candidate)return
   clearRoomMotion();room=r;voice.attach(candidate,r);accept(r,timing);startRoomTimers()
  }catch(e){candidate?.close();if(transport===candidate)transport=null;toast(e.message||'Could not connect')}

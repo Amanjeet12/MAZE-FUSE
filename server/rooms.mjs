@@ -1,3 +1,4 @@
+import { normalizeLayout, normalizeTheme } from '../public/arena-config.mjs';
 import { characterId, freeVariant } from '../public/characters.mjs';
 import { createGame, controls, advance } from '../public/engine.mjs';
 import { randomUUID, randomInt } from 'node:crypto';
@@ -80,8 +81,8 @@ export function createRoomService({ now = Date.now } = {}) {
       } while (rooms.has(code));
       const r = {
         code, rev: 0, updated: time, players: [fresh], game: null,
-        layout: d.layout === 'maze' ? 'maze' : 'classic',
-        theme: d.theme === 'neon' ? 'neon' : 'temple',
+        layout: normalizeLayout(d.layout),
+        theme: normalizeTheme(d.theme),
         bots: true,
       };
       rooms.set(code, r);
