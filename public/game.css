@@ -26,9 +26,7 @@ body[data-theme="christmas"] #vignette{background:radial-gradient(ellipse at cen
 @media(max-width:650px){#maps{grid-template-columns:repeat(2,minmax(0,1fr))}.map .preview{aspect-ratio:2.15}}
 
 /* Graphics presets are local to this device and available before or during a match. */
-.graphics-control{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;row-gap:2px;max-width:550px;margin:14px 0 0;color:#c5d2ce;font-size:13px;font-weight:650}
-.graphics-control select{min-width:145px;max-width:100%;min-height:36px;border:1px solid #5d736e;border-radius:7px;background:#142626;color:#edf5f0;padding:6px 10px;font:600 13px system-ui;cursor:pointer}
-.graphics-control select:focus-visible{outline:2px solid #f4ba51;outline-offset:2px}
+.graphics-control{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,230px);align-items:center;column-gap:10px;row-gap:2px;max-width:550px;margin:14px 0 0;color:#c5d2ce;font-size:13px;font-weight:650}
 .graphics-control small{grid-column:1/-1;color:#a5beb3;font:12px system-ui;min-height:15px}
 .dialog .graphics-control{margin:12px 0 8px}
 #graphicsLoading{z-index:5;pointer-events:none;background:#09171dd9;overflow:hidden}
@@ -37,7 +35,7 @@ body[data-theme="christmas"] #vignette{background:radial-gradient(ellipse at cen
 .graphics-spinner{width:34px;height:34px;border:3px solid #a5c0b854;border-top-color:#f4b54a;border-radius:50%;animation:graphics-spin .85s linear infinite}
 @keyframes graphics-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.graphics-spinner{animation:none}}
-@media(max-width:650px){.graphics-control{margin-top:10px}.graphics-control select{min-width:120px}}
+@media(max-width:650px){.graphics-control{margin-top:10px}}
 
 /* Room character selection. The previews use the actual game model geometry. */
 .character-dialog{width:min(740px,100%);padding:clamp(18px,4vw,28px)}
@@ -91,3 +89,30 @@ body[data-theme="christmas"] #vignette{background:radial-gradient(ellipse at cen
 #voiceHudSlot .voice-member .voice-peer-state{display:none}
 #voiceHudSlot .voice-widget:not(.expanded) #voiceStatus:not(.voice-error){display:none}
 @media(max-width:650px){#voiceHudSlot{top:154px;right:9px;width:min(185px,50vw)}#voiceHudSlot .voice-widget{padding:6px}#voiceHudSlot .voice-widget header{gap:4px}#voiceHudSlot .voice-controls{flex-wrap:wrap}#voiceHudSlot .voice-controls button{flex:1}#voiceHudSlot .voice-volume{grid-template-columns:auto 1fr 26px;gap:3px}}
+
+/* Custom quality picker, shared by the main and pause menus. */
+.graphics-picker{position:relative;min-width:0;z-index:1}
+.graphics-picker:focus-within,.graphics-picker[data-open="true"]{z-index:5}
+.graphics-picker .graphics-trigger,.dialog .graphics-picker .graphics-trigger{display:flex;align-items:center;gap:9px;min-height:43px;width:100%;margin:0;padding:9px 12px;background:#13272b;border:1px solid #4e6a70;border-radius:9px;color:#edf6f4;font:650 13px system-ui;text-align:left}
+.graphics-trigger [data-quality-value]{flex:1;min-width:0}
+.graphics-picker .graphics-trigger:hover{background:#1c3538;border-color:#8ea8a6}
+.graphics-picker .graphics-trigger[aria-expanded="true"]{border-color:#f4ba51;box-shadow:0 0 0 2px #f4ba5126}
+.graphics-picker button:focus-visible{outline:2px solid #f4ba51;outline-offset:2px}
+.quality-chevron{width:9px;height:9px;flex:none;border-right:2px solid #abc6c5;border-bottom:2px solid #abc6c5;transform:rotate(45deg) translateY(-2px);transition:transform .15s ease}
+.graphics-trigger[aria-expanded="true"] .quality-chevron{transform:rotate(225deg) translate(-2px,-1px)}
+.quality-bars{display:flex;gap:2px;height:15px;align-items:flex-end;flex:none;color:#e0b96b}
+.quality-bars i{width:3px;border-radius:2px;background:currentColor;height:6px}
+.quality-bars i:nth-child(2){height:10px}.quality-bars i:nth-child(3){height:14px}
+.graphics-trigger[data-mode="low"] .quality-bars i:nth-child(n+2),.graphics-trigger[data-mode="medium"] .quality-bars i:nth-child(3){opacity:.25}
+.graphics-options{position:absolute;top:calc(100% + 6px);left:0;right:0;display:grid;gap:3px;padding:5px;border:1px solid #526e73;border-radius:11px;background:#12272d;box-shadow:0 10px 30px #0009;overflow:auto;overscroll-behavior:contain}
+.graphics-picker[data-side="above"] .graphics-options{top:auto;bottom:calc(100% + 6px)}
+.graphics-options .graphics-option,.dialog .graphics-options .graphics-option{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:43px;margin:0;padding:8px 10px;text-align:left;border:1px solid transparent;border-radius:6px;background:transparent;color:#dce8e7;font:600 13px system-ui}
+.graphics-option-text{display:grid;gap:2px;min-width:0}
+.graphics-option-text strong{font-size:13px}
+.graphics-option-text span{font:11px/1.25 system-ui;color:#a5bdbd}
+.graphics-options .graphics-option[aria-selected="true"]{background:#e7b75b19;border-color:#e7b75b45;color:#ffe0a0}
+.graphics-options .graphics-option:hover,.graphics-options .graphics-option:focus-visible{background:#29444b;border-color:#54777d}
+.graphics-option .quality-check{opacity:0;font-size:17px;color:#f4c565;flex:none}
+.graphics-option[aria-selected="true"] .quality-check{opacity:1}
+@media(max-width:400px){.graphics-control{grid-template-columns:1fr}.graphics-picker .graphics-trigger,.dialog .graphics-picker .graphics-trigger{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.quality-chevron{transition:none}}

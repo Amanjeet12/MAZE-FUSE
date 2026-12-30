@@ -7,6 +7,7 @@ import {CharacterPicker} from './character-picker.mjs'
 import {RoomVoice} from './room-voice.mjs'
 import {VoicePanel} from './voice-panel.mjs'
 import {GraphicsQuality,validQuality,qualityLabel} from './graphics-quality.mjs'
+import {GraphicsMenu} from './graphics-menu.mjs'
 import {isChristmas,christmasMapColors} from './christmas-theme.mjs'
 import {arenaName,roomEntry} from './arena-config.mjs'
 import {SpatialAudio} from './spatial-audio.mjs'
@@ -25,18 +26,19 @@ const graphics=new GraphicsQuality(savedQuality,(tier,mode)=>{
  scene.setGraphicsTier(tier)
  syncGraphicsUI()
 })
+const graphicsMenu=new GraphicsMenu(document,mode=>{
+ graphics.setMode(mode,performance.now())
+ try{localStorage.setItem('maze-fuse-graphics',graphics.mode)}catch{}
+})
 function syncGraphicsUI(){
  const text=qualityLabel(graphics.tier)+' · render '+scene.renderer.getPixelRatio().toFixed(2)+'×'
- for(const el of document.querySelectorAll('[data-graphics-quality]'))el.value=graphics.mode
+ graphicsMenu.setMode(graphics.mode)
  for(const el of document.querySelectorAll('[data-graphics-status]'))el.textContent=text
-}
-for(const el of document.querySelectorAll('[data-graphics-quality]'))el.onchange=()=>{
- graphics.setMode(el.value,performance.now())
- try{localStorage.setItem('maze-fuse-graphics',graphics.mode)}catch{}
 }
 syncGraphicsUI()
 window.addEventListener('resize',syncGraphicsUI)
-let layout='classic',theme='temple',screen='menu',g=null,meId='you',mode='battle',room=null,paused=false,finished=false,yaw=0,pitch=0,seq=0,drops=0,roundStamp=0,lastTick=performance.now(),lastStep=Date.now(),eventId=0
+const initialMap=document.querySelector('.map.active')
+let layout=initialMap.dataset.layout,theme=initialMap.dataset.theme,screen='menu',g=null,meId='you',mode='battle',room=null,paused=false,finished=false,yaw=0,pitch=0,seq=0,drops=0,roundStamp=0,lastTick=performance.now(),lastStep=Date.now(),eventId=0
 let loadingRound=null,lastPreview=-Infinity,lastStat=0,toastTimer=0,lockWanted=false,drag=null,busy=false
 const keys=new Set(),held=new Set()
 let transport=null,inputTimer=0,pingTimer=0,roomActionBusy=false,lastLobbyInput=-Infinity
@@ -82,6 +84,7 @@ function cancelWarmup(){
  loadingRound=null;$('graphicsLoading').hidden=true
 }
 function show(view){
+ graphicsMenu.close()
  if(view!=='game')cancelWarmup()
  screen=view;for(const id of ['menu','lobby','hud'])$(id).hidden=(id==='hud'?view!=='game':id!==view)
  $('joinBox').hidden=true;$('characterPicker').hidden=true;$('menu').inert=false;$('roundMenu').hidden=true;syncChristmasMusic();syncVoicePanel()
@@ -111,7 +114,11 @@ function mapDraw(canvas,field,theme,p=null,game=null){
 }
 for(const b of document.querySelectorAll('.map')){
  mapDraw(b.querySelector('canvas'),makeField(b.dataset.layout),b.dataset.theme)
- b.onclick=()=>{document.querySelectorAll('.map').forEach(a=>a.classList.toggle('active',a===b));layout=b.dataset.layout;theme=b.dataset.theme;preview()}
+ b.onclick=()=>{
+  document.querySelectorAll('.map').forEach(a=>{a.classList.toggle('active',a===b);a.setAttribute('aria-pressed',String(a===b))})
+  if(layout===b.dataset.layout&&theme===b.dataset.theme)return
+  layout=b.dataset.layout;theme=b.dataset.theme;preview()
+ }
 }
 preview()
 function readInput(){
@@ -185,6 +192,7 @@ function pause(){
  $('resume').hidden=false;$('again').hidden=true;$('backLobby').hidden=true;syncVoicePanel()
 }
 function resume(){
+ graphicsMenu.close()
  audio.unlock();paused=false;graphics.reset();$('roundMenu').hidden=true;syncChristmasMusic();syncVoicePanel();enterPointer()
 }
 function drop(){if(screen==='game'&&!loadingRound&&!paused&&!finished&&g.clock>=g.start&&(!room||transport?.ready)){drops++}}

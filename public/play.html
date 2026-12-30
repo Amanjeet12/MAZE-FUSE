@@ -16,12 +16,19 @@
   <label class="field">Player name<input id="name" maxlength="14" placeholder="Explorer" autocomplete="off"></label>
   <label class="heading">SELECT MAP</label>
   <div id="maps">
-   <button class="map active" data-layout="classic" data-theme="temple"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Classic ruins</strong><small>Open grid · Temple</small></button>
-   <button class="map" data-layout="maze" data-theme="temple"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Labyrinth</strong><small>Twisting paths · Temple</small></button>
-   <button class="map" data-layout="maze" data-theme="neon"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Neon maze</strong><small>Twisting paths · Night</small></button>
-   <button class="map" data-layout="maze" data-theme="christmas"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Christmas maze</strong><small>Snowy maze · Winter</small></button>
+   <button class="map active" aria-pressed="true" data-layout="maze" data-theme="christmas"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Christmas maze</strong><small>Snowy maze · Winter</small></button>
+   <button class="map" aria-pressed="false" data-layout="classic" data-theme="temple"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Classic ruins</strong><small>Open grid · Temple</small></button>
+   <button class="map" aria-pressed="false" data-layout="maze" data-theme="temple"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Labyrinth</strong><small>Twisting paths · Temple</small></button>
+   <button class="map" aria-pressed="false" data-layout="maze" data-theme="neon"><div class="preview"><canvas width="160" height="100"></canvas></div><strong>Neon maze</strong><small>Twisting paths · Night</small></button>
   </div>
-  <label class="graphics-control">Graphics quality<select data-graphics-quality aria-label="Graphics quality"><option value="auto">Auto (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small data-graphics-status aria-live="polite"></small></label>
+  <div class="graphics-control">
+   <span id="quality-menu-label">Graphics quality</span>
+   <div class="graphics-picker" data-graphics-menu>
+    <button type="button" class="graphics-trigger" data-graphics-quality aria-labelledby="quality-menu-label quality-menu-value" aria-haspopup="listbox" aria-expanded="false" aria-controls="quality-menu-options"><span class="quality-bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="quality-menu-value" data-quality-value>Auto (recommended)</span><span class="quality-chevron" aria-hidden="true"></span></button>
+    <div class="graphics-options" id="quality-menu-options" role="listbox" aria-labelledby="quality-menu-label" hidden></div>
+   </div>
+   <small data-graphics-status aria-live="polite"></small>
+  </div>
   <div class="buttons"><button id="solo" class="primary">Play solo <small>VS 3 BOTS</small></button><button id="escape" class="secondary">Escape maze</button></div>
   <div class="buttons smaller"><button id="create">Create room</button><button id="join">Join room</button></div>
   <div class="hint"><span>WASD</span> Move <span>Mouse</span> Look <span>Space</span> Bomb</div>
@@ -67,7 +74,14 @@
  <div id="helpLine">WASD Move  ·  Mouse Look  ·  Space Drop bomb  ·  Esc Menu</div>
  <div id="touch"><div id="pad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><button id="dropBtn">BOMB</button></div>
 </div>
-<div id="roundMenu" class="overlay modal" hidden><div class="dialog"><small class="heading" id="resultLabel"></small><h2 id="resultTitle">Paused</h2><p id="resultDesc"></p><button id="resume" class="primary">Resume</button><button id="again" class="primary">Play again</button><button id="backLobby">Back to lobby</button><button id="soundToggle" aria-pressed="true">Sound: on</button><label class="graphics-control">Graphics quality<select data-graphics-quality aria-label="Graphics quality"><option value="auto">Auto (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small data-graphics-status aria-live="polite"></small></label><div id="voicePauseSlot"></div><button id="quit" class="back">Main menu</button></div></div>
+<div id="roundMenu" class="overlay modal" hidden><div class="dialog"><small class="heading" id="resultLabel"></small><h2 id="resultTitle">Paused</h2><p id="resultDesc"></p><button id="resume" class="primary">Resume</button><button id="again" class="primary">Play again</button><button id="backLobby">Back to lobby</button><button id="soundToggle" aria-pressed="true">Sound: on</button><div class="graphics-control">
+   <span id="quality-pause-label">Graphics quality</span>
+   <div class="graphics-picker" data-graphics-menu>
+    <button type="button" class="graphics-trigger" data-graphics-quality aria-labelledby="quality-pause-label quality-pause-value" aria-haspopup="listbox" aria-expanded="false" aria-controls="quality-pause-options"><span class="quality-bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="quality-pause-value" data-quality-value>Auto (recommended)</span><span class="quality-chevron" aria-hidden="true"></span></button>
+    <div class="graphics-options" id="quality-pause-options" role="listbox" aria-labelledby="quality-pause-label" hidden></div>
+   </div>
+   <small data-graphics-status aria-live="polite"></small>
+  </div><div id="voicePauseSlot"></div><button id="quit" class="back">Main menu</button></div></div>
 <div id="graphicsLoading" class="overlay modal" role="status" aria-live="polite" hidden><div class="graphics-loading-box"><span class="graphics-spinner" aria-hidden="true"></span><strong>Preparing arena…</strong><small>Loading graphics</small></div></div>
 <div id="voiceAudio" hidden></div>
 <div id="toast" role="status" hidden></div>
