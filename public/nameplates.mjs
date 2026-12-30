@@ -20,9 +20,12 @@ export function makeNameplate(owner,player){
  sprite.visible=!(player.bot&&player.enemyType==='mimic'&&player.enemyState==='disguised')
  return sprite
 }
-export function updateNameplate(sprite,player,distance){
+export function updateNameplate(sprite,player,distance,speaking=false){
  if(!sprite)return
  const hidden=player.bot&&player.enemyType==='mimic'&&player.enemyState==='disguised'
  sprite.visible=!hidden&&distance<9
  sprite.material.opacity=Math.min(1,Math.max(0,(9-distance)/3))
+ // One existing sprite, no texture uploads or additional render pass.
+ const active=!player.bot&&speaking
+ if(sprite.userData.speaking!==active){sprite.userData.speaking=active;sprite.material.color.set(active?'#78ffad':'#ffffff')}
 }

@@ -4,6 +4,8 @@ import {RoomMovement,ROOM_POLL_MS} from './room-movement.mjs'
 import {RoomSocket} from './room-socket.mjs'
 import {characterId,characterInfo,characterColor} from './characters.mjs'
 import {CharacterPicker} from './character-picker.mjs'
+import {RoomVoice} from './room-voice.mjs'
+import {VoicePanel} from './voice-panel.mjs'
 import {GraphicsQuality,validQuality,qualityLabel} from './graphics-quality.mjs'
 import {visualTheme,roomTheme,isChristmas,christmasMapColors} from './christmas-theme.mjs'
 import {SpatialAudio} from './spatial-audio.mjs'
@@ -40,6 +42,16 @@ let transport=null,inputTimer=0,pingTimer=0,roomActionBusy=false,lastLobbyInput=
 let selectedCharacter='bomber',pendingRoomAction=null
 try{selectedCharacter=characterId(localStorage.getItem('maze-fuse-character'))}catch{}
 const audio=new SpatialAudio()
+const voice=new RoomVoice({audioContainer:$('voiceAudio'),onChange:current=>{
+ scene.voiceSpeaking=current.speaking
+ voicePanel.paint()
+}})
+const voicePanel=new VoicePanel(voice)
+function syncVoicePanel(){
+ voicePanel.mount(!room?null:screen==='lobby'?'voiceLobbySlot':screen==='game'?(paused||finished?'voicePauseSlot':'voiceHudSlot'):null,screen==='game'&&!paused&&!finished)
+}
+try{const saved=localStorage.getItem('maze-fuse-voice-volume');if(saved!==null)voice.setVolume(Number(saved))}catch{}
+$('voiceVolume').addEventListener('change',()=>{try{localStorage.setItem('maze-fuse-voice-volume',String(voice.volume))}catch{}})
 const christmasMusic=new Audio(new URL('./christmas-music.wav',import.meta.url))
 christmasMusic.loop=true;christmasMusic.volume=.3
 let musicRequested=false
@@ -71,7 +83,7 @@ function cancelWarmup(){
 function show(view){
  if(view!=='game')cancelWarmup()
  screen=view;for(const id of ['menu','lobby','hud'])$(id).hidden=(id==='hud'?view!=='game':id!==view)
- $('joinBox').hidden=true;$('characterPicker').hidden=true;$('menu').inert=false;$('roundMenu').hidden=true;syncChristmasMusic()
+ $('joinBox').hidden=true;$('characterPicker').hidden=true;$('menu').inert=false;$('roundMenu').hidden=true;syncChristmasMusic();syncVoicePanel()
 }
 function preview(){
  audio.stopAll()
@@ -169,10 +181,10 @@ function pause(){
  if(screen!=='game'||finished||loadingRound)return
  paused=true;graphics.reset();freeze();unlock();audio.stopAll();syncChristmasMusic()
  $('roundMenu').hidden=false;$('resultLabel').textContent='';$('resultTitle').textContent=room?'Match menu':'Paused';$('resultDesc').textContent=room?'The battle continues online.':'Resume when you are ready.'
- $('resume').hidden=false;$('again').hidden=true;$('backLobby').hidden=true
+ $('resume').hidden=false;$('again').hidden=true;$('backLobby').hidden=true;syncVoicePanel()
 }
 function resume(){
- audio.unlock();paused=false;graphics.reset();$('roundMenu').hidden=true;syncChristmasMusic();enterPointer()
+ audio.unlock();paused=false;graphics.reset();$('roundMenu').hidden=true;syncChristmasMusic();syncVoicePanel();enterPointer()
 }
 function drop(){if(screen==='game'&&!loadingRound&&!paused&&!finished&&g.clock>=g.start&&(!room||transport?.ready)){drops++}}
 function result(){
@@ -183,8 +195,10 @@ function result(){
  $('resultDesc').textContent='Crates broken: '+(p?.broken||0)+'  ·  Knockouts: '+(p?.frags||0)
  $('roundMenu').hidden=false;$('resume').hidden=true;$('again').hidden=!!room&&room.players[0]?.id!==meId;$('backLobby').hidden=!room||room.players[0]?.id!==meId
  if(room&&room.players[0]?.id!==meId)$('resultDesc').textContent+=' · Waiting for host'
+ syncVoicePanel()
 }
 function retire(){
+ voice.detach()
  const old=room,previous=transport;transport=null;room=null;clearRoomMotion();clearInterval(inputTimer);clearInterval(pingTimer);roomActionBusy=false;freeze();unlock();paused=finished=false;show('menu');preview()
  if(previous){
   if(old&&previous.ready)previous.action({action:'leave',code:old.code}).catch(()=>{}).finally(()=>previous.close())
@@ -211,7 +225,7 @@ function lobbyView(){
 }
 function accept(r,timing={receivedAt:performance.now(),rtt:0}){
  if(!room||room.code!==r.code||r.rev<room.rev)return
- room=r
+ room=r;voice.updateMembers(r.players)
  if(r.game){
   if(roundStamp!==r.game.start||screen!=='game')networkView=null
   roomMotion.ingest(r.game,r.me,{...timing,serverNow:r.now})
@@ -245,13 +259,13 @@ async function connect(action){
    onStatus:(status,result)=>{
     if(transport!==candidate||!room)return
     if(status==='disconnected'){
-     freeze();clearRoomMotion();diagnostics.networkPing(0,false);toast('Connection lost. Reconnecting to room…')
+     voice.suspend();freeze();clearRoomMotion();diagnostics.networkPing(0,false);toast('Connection lost. Reconnecting to room…')
     }else if(status==='restored'){
      // Never replay stale movement or bomb presses from a broken connection.
      freeze();clearRoomMotion()
      const p=result.state.game?.players.find(p=>p.id===result.state.me)
      if(p){seq=Math.max(seq,p.lastSeq);drops=p.lastDrop}
-     accept(result.state,result.timing);toast('Reconnected to room')
+     accept(result.state,result.timing);voice.restore();toast('Reconnected to room')
     }
    },
    onExpired:message=>{if(transport===candidate){retire();toast(message)}}
@@ -259,7 +273,7 @@ async function connect(action){
   transport=candidate
   const {state:r,timing}=await candidate.enter({action,code:$('roomCode').value.toUpperCase(),name:name(),layout,theme:roomTheme(theme),characterId:selectedCharacter})
   if(transport!==candidate)return
-  clearRoomMotion();room=r;accept(r,timing);startRoomTimers()
+  clearRoomMotion();room=r;voice.attach(candidate,r);accept(r,timing);startRoomTimers()
  }catch(e){candidate?.close();if(transport===candidate)transport=null;toast(e.message||'Could not connect')}
  finally{busy=false}
 }
@@ -301,7 +315,12 @@ $('backLobby').onclick=()=>roomAction('lobby')
 $('copy').onclick=async()=>{const link=location.origin+location.pathname+'#'+room.code;try{await navigator.clipboard.writeText(link);toast('Invite link copied')}catch{prompt('Copy invite link',link)}}
 if(/^#[A-Z0-9]{6}$/i.test(location.hash)){$('roomCode').value=location.hash.slice(1).toUpperCase();$('joinBox').hidden=false}
 document.addEventListener('visibilitychange',()=>{graphics.reset();if(document.hidden){freeze();diagnostics.skip();audio.stopAll()}syncChristmasMusic()})
+window.addEventListener('pagehide',()=>voice.leave())
 window.addEventListener('keydown',e=>{
+ if(e.target?.closest?.('#voiceWidget')&&e.code!=='Escape')return
+ if(!e.repeat&&room&&screen==='game'&&e.code==='KeyV'){
+  e.preventDefault();if(!voice.wanted)voice.join();else voice.toggleMic();return
+ }
  // Diagnostics controls remain available on the pause/results screen.
  if(!e.repeat&&screen==='game'){
   if(e.code==='KeyM'){e.preventDefault();toggleSound();return}

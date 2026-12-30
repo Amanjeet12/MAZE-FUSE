@@ -421,7 +421,7 @@ export class Scene {
   // require at most one small sprite draw per nearby visible opponent.
   for(const p of g.players){
    const o=this.players.get(p.id),label=o?.userData.nameplate
-   if(label)updateNameplate(label,p,Math.hypot(o.position.x-this.camera.position.x,o.position.z-this.camera.position.z))
+   if(label)updateNameplate(label,p,Math.hypot(o.position.x-this.camera.position.x,o.position.z-this.camera.position.z),!!this.voiceSpeaking?.has(p.id))
   }
   this.effects?.update(dt,this.camera,g.field,!demo&&viewActive&&!this.reduceMotion?.matches)
   this.hands.update(dt,{

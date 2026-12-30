@@ -1,4 +1,5 @@
 import { Server } from 'socket.io';
+import { createVoiceService } from './voice.mjs';
 
 export const SNAPSHOT_MS=67;
 const LOBBY_MS=750;
@@ -16,6 +17,7 @@ export function attachRoomSockets(server,rooms){
   perMessageDeflate:false,pingInterval:10000,pingTimeout:5000
  });
  const sessions=new Map();
+ const voice=createVoiceService(rooms);
  io.use((socket,next)=>{
   const token=socket.handshake.auth?.token;
   if(typeof token!=='string'||!tokenPattern.test(token))return next(new Error('Invalid session'));
@@ -27,6 +29,7 @@ export function attachRoomSockets(server,rooms){
   if(!code)return;
   const r=rooms.snapshot(code,socket.data.token);
   if(r.status!==200){
+   voice.leave(socket);
    socket.data.code=null;
    socket.leave('room:'+code);
    socket.emit('room:expired',r.body);
@@ -56,6 +59,7 @@ export function attachRoomSockets(server,rooms){
   if(previous)previous.disconnect(true);
   sessions.set(token,socket.id);
   socket.data.lastPush=0;
+  voice.attach(socket);
   let lastInput=0,actionWindow=0,actionCount=0;
   socket.on('room:action',(data,ack)=>{
    if(typeof ack!=='function')return;
@@ -74,6 +78,7 @@ export function attachRoomSockets(server,rooms){
     socket.data.code=r.body.code;
     socket.join('room:'+r.body.code);
    }else if(action==='leave'){
+    voice.leave(socket);
     socket.data.code=null;
     socket.leave('room:'+code);
    }
@@ -90,7 +95,7 @@ export function attachRoomSockets(server,rooms){
    const r=rooms.handle({action:'sync',token,code,
     round:Number.isFinite(data.round)?data.round:null,seq,drop,
     mx:number(data.mx,-1,1),mz:number(data.mz,-1,1),yaw:number(data.yaw,-1e6,1e6)});
-   if(r.status!==200){socket.data.code=null;socket.leave('room:'+code);socket.emit('room:expired',r.body);}
+   if(r.status!==200){voice.leave(socket);socket.data.code=null;socket.leave('room:'+code);socket.emit('room:expired',r.body);}
   });
   socket.on('room:ping',ack=>{if(typeof ack==='function')ack({now:Date.now()});});
   socket.on('disconnect',()=>{

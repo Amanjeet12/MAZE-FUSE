@@ -56,3 +56,38 @@ body[data-theme="christmas"] #vignette{background:radial-gradient(ellipse at cen
 .member-details{display:flex;flex-direction:column;min-width:0;gap:2px}.member-details small{color:#abc5bb;font-size:11px;display:flex;align-items:center;gap:5px}.character-swatch{display:inline-block;width:8px;height:8px;border-radius:50%}
 @media(max-width:720px){.character-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.character-thumb,.character-placeholder{max-height:135px}.character-card strong{min-height:0}.character-dialog p{margin-bottom:12px}.character-actions{margin-top:10px}}
 @media(max-height:520px) and (min-width:721px){.character-thumb,.character-placeholder{max-height:110px}.character-dialog{padding:15px}.character-dialog p{margin-bottom:9px}.character-actions{margin-top:8px}}
+
+/* Non-spatial room voice. The same panel moves between lobby, HUD and pause. */
+.voice-widget{background:#0c2225e8;border:1px solid #55786b;border-radius:9px;padding:10px;margin:10px 0;text-shadow:none;color:#f1f8f2;text-align:left;pointer-events:auto}
+.voice-widget header{display:flex;align-items:center;gap:7px;font-size:13px;letter-spacing:.02em}
+.voice-widget header strong{flex:1}
+#voiceCount{color:#9dc4b5;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.voice-widget button,.dialog .voice-widget button{width:auto;margin:0;padding:5px 9px;min-height:32px;font-size:12px;border-radius:5px;font-weight:700;white-space:nowrap}
+.voice-controls{display:flex;gap:6px;margin:8px 0}
+.voice-controls button{flex:1}
+#voiceJoin{background:#e5b457;color:#172621;border-color:#e5b457}
+#voiceMic[aria-pressed="true"]{color:#b5f5d3;border-color:#54ac88;background:#205c4b}
+#voiceMic[aria-pressed="false"]{color:#ffd5b2;border-color:#a4805d;background:#4c3931}
+#voiceLeave{flex:0;background:#29413f}
+#voiceStatus{color:#a4bbb1;font-size:11px;line-height:1.35}
+#voiceStatus.voice-error{color:#ffcb94}
+#voiceUnlock{margin-top:6px;color:#f8d88b}
+.voice-members{margin-top:8px;display:grid;gap:5px}
+.voice-member{display:flex;align-items:center;gap:7px;padding:5px 7px;background:#1d3636;border-radius:5px;min-width:0}
+.voice-member .voice-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#68817c}
+.voice-member[data-status="speaking"] .voice-dot{background:#60efad;box-shadow:0 0 7px #53da9f}
+.voice-member[data-status="connected"] .voice-dot{background:#6bbfa5}
+.voice-member .voice-name{font-size:12px;color:#e6efe9;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voice-member .voice-peer-state{font-size:10px;color:#9cb6ac;white-space:nowrap}
+.voice-member button{min-height:26px!important;padding:3px 6px!important;font-size:10px!important}
+.voice-volume{display:grid;grid-template-columns:auto 1fr 34px;align-items:center;gap:8px;color:#b3c9c0;font-size:11px;margin-top:9px}
+.voice-volume input{height:20px;padding:0;background:none;accent-color:#80d5b0;min-width:0}
+#voiceHudSlot{position:absolute;top:244px;right:22px;width:min(218px,40vw);pointer-events:none;z-index:2}
+#voiceHudSlot .voice-widget{margin:0;padding:8px;box-shadow:0 6px 20px #0004}
+#voiceHudSlot .voice-widget header{font-size:11px}
+#voiceHudSlot .voice-widget button{font-size:11px;min-height:28px;padding:4px 7px}
+#voiceHudSlot .voice-controls{margin:5px 0 0}
+#voiceHudSlot .voice-member{padding:4px}
+#voiceHudSlot .voice-member .voice-peer-state{display:none}
+#voiceHudSlot .voice-widget:not(.expanded) #voiceStatus:not(.voice-error){display:none}
+@media(max-width:650px){#voiceHudSlot{top:154px;right:9px;width:min(185px,50vw)}#voiceHudSlot .voice-widget{padding:6px}#voiceHudSlot .voice-widget header{gap:4px}#voiceHudSlot .voice-controls{flex-wrap:wrap}#voiceHudSlot .voice-controls button{flex:1}#voiceHudSlot .voice-volume{grid-template-columns:auto 1fr 26px;gap:3px}}

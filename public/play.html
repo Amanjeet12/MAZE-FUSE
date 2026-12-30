@@ -32,6 +32,18 @@
  <h2>Battle room</h2><p>Share the room code or invite link.</p>
  <div id="codeShow" class="roomcode"></div><button id="copy">Copy invite link</button>
  <div id="members"></div>
+ <div id="voiceLobbySlot">
+  <section id="voiceWidget" class="voice-widget" aria-label="Room voice chat" hidden>
+   <header><strong>Room voice</strong><span id="voiceCount">Off</span><button id="voiceExpand" type="button" aria-controls="voiceDetails" aria-expanded="true" hidden>Details</button></header>
+   <div class="voice-controls"><button id="voiceJoin" type="button">Join voice</button><button id="voiceMic" type="button" hidden>Enable mic</button><button id="voiceLeave" type="button" hidden>Leave voice</button></div>
+   <div id="voiceStatus" role="status" aria-live="polite"></div>
+   <button id="voiceUnlock" type="button" hidden>Enable audio playback</button>
+   <div id="voiceDetails">
+    <div id="voiceMembers" class="voice-members"></div>
+    <label class="voice-volume">Voice volume <input id="voiceVolume" type="range" min="0" max="100" value="80" aria-label="Voice volume"><span id="voiceVolumeValue">80%</span></label>
+   </div>
+  </section>
+ </div>
  <button id="bots"></button><button id="start" class="primary">Start battle</button><button class="back" id="leave">Leave room</button>
 </div></section>
 <section id="joinBox" class="overlay modal" hidden><div class="dialog"><h2>Join a room</h2><form id="joinForm"><input id="roomCode" maxlength="6" placeholder="ROOM CODE" required autocomplete="off"><button class="primary">Join battle</button></form><button id="cancelJoin" class="back">Back</button></div></section>
@@ -49,12 +61,14 @@
  <canvas id="minimap" width="180" height="156" aria-label="Maze minimap"></canvas>
  <div id="crosshair"><b></b><i></i></div>
  <div id="notice"></div>
+ <div id="voiceHudSlot"></div>
  <div id="stats"><div><span class="stat-icon bomb-icon">●</span><strong id="bombStat">1/1</strong><small>BOMBS</small></div><div><span class="stat-icon fire-icon">✦</span><strong id="rangeStat">2</strong><small>BLAST</small></div><div><span class="stat-icon speed-icon">»</span><strong id="speedStat">1</strong><small>SPEED</small></div></div>
  <div id="helpLine">WASD Move  ·  Mouse Look  ·  Space Drop bomb  ·  Esc Menu</div>
  <div id="touch"><div id="pad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><button id="dropBtn">BOMB</button></div>
 </div>
-<div id="roundMenu" class="overlay modal" hidden><div class="dialog"><small class="heading" id="resultLabel"></small><h2 id="resultTitle">Paused</h2><p id="resultDesc"></p><button id="resume" class="primary">Resume</button><button id="again" class="primary">Play again</button><button id="backLobby">Back to lobby</button><button id="soundToggle" aria-pressed="true">Sound: on</button><label class="graphics-control">Graphics quality<select data-graphics-quality aria-label="Graphics quality"><option value="auto">Auto (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small data-graphics-status aria-live="polite"></small></label><button id="quit" class="back">Main menu</button></div></div>
+<div id="roundMenu" class="overlay modal" hidden><div class="dialog"><small class="heading" id="resultLabel"></small><h2 id="resultTitle">Paused</h2><p id="resultDesc"></p><button id="resume" class="primary">Resume</button><button id="again" class="primary">Play again</button><button id="backLobby">Back to lobby</button><button id="soundToggle" aria-pressed="true">Sound: on</button><label class="graphics-control">Graphics quality<select data-graphics-quality aria-label="Graphics quality"><option value="auto">Auto (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small data-graphics-status aria-live="polite"></small></label><div id="voicePauseSlot"></div><button id="quit" class="back">Main menu</button></div></div>
 <div id="graphicsLoading" class="overlay modal" role="status" aria-live="polite" hidden><div class="graphics-loading-box"><span class="graphics-spinner" aria-hidden="true"></span><strong>Preparing arena…</strong><small>Loading graphics</small></div></div>
+<div id="voiceAudio" hidden></div>
 <div id="toast" role="status" hidden></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="module" src="/client.mjs"></script>
