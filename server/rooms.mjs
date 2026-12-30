@@ -1,3 +1,4 @@
+import { characterId, freeVariant } from '../public/characters.mjs';
 import { createGame, controls, advance } from '../public/engine.mjs';
 import { randomUUID, randomInt } from 'node:crypto';
 
@@ -19,7 +20,7 @@ export function createRoomService({ now = Date.now } = {}) {
         rev: r.rev,
         now: time,
         me: me.id,
-        players: r.players.map(({ id, name, skin }) => ({ id, name, skin })),
+        players: r.players.map(({ id, name, skin, characterId, variant }) => ({ id, name, skin, characterId, variant })),
         layout: r.layout,
         theme: r.theme,
         bots: r.bots,
@@ -67,6 +68,8 @@ export function createRoomService({ now = Date.now } = {}) {
       token,
       name: String(d.name || 'Explorer').trim().slice(0, 14) || 'Explorer',
       skin: 0,
+      characterId: characterId(d.characterId),
+      variant: 0,
       bot: false,
       seen: time,
     };
@@ -97,6 +100,7 @@ export function createRoomService({ now = Date.now } = {}) {
       if (r.players.length >= 4) return error('This room is full.');
       me = fresh;
       while (r.players.some(p => p.skin === me.skin)) me.skin++;
+      me.variant=freeVariant(me.characterId,r.players);
       r.players.push(me);
     }
     const host = r.players[0] === me;
@@ -109,7 +113,7 @@ export function createRoomService({ now = Date.now } = {}) {
       tickGame(r,time);
       if (g.winner===null && action === 'sync' && d.round === g.start) controls(g, me.id, d);
     } else if (host && action === 'start') {
-      const players = r.players.map(({ id, name, skin }) => ({ id, name, skin, bot: false }));
+      const players = r.players.map(({ id, name, skin, characterId, variant }) => ({ id, name, skin, characterId, variant, bot: false }));
       if (r.bots) {
         for (let skin = 0; skin < 4; skin++) {
           if (!players.some(p => p.skin === skin)) {

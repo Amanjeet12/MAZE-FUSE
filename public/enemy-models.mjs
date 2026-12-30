@@ -2,6 +2,7 @@
 // colored indexed geometries. Shared materials and meshes avoid a draw call
 // for every button, crystal, or ribbon. No textures or external models.
 import * as T from './vendor/three.module.js'
+import {characterVariant} from './characters.mjs'
 
 const shapes={
  box:new T.BoxGeometry(1,1,1),
@@ -41,13 +42,29 @@ function bake(parts){
  result.setIndex(indices);result.computeBoundingBox();result.computeBoundingSphere()
  return result
 }
-function frost(){
- const snow='#dceeff',snowShade='#c4d9ec',coal='#263447',hat='#14202d',scarf='#bf253b',trim='#f4a34e',wood='#6a4a36'
+const frostPalettes=[
+ ['#bf253b','#e35054'],['#159c9c','#6fe4d8'],['#e2a83e','#ffe3a2'],['#9266d7','#c8a7ff']
+]
+const runnerPalettes=[
+ ['#3f8eb1','#88daed','#215471','#172c4b','#69e5fa'],
+ ['#db7847','#ffd1a0','#8e442e','#492c26','#ffae54'],
+ ['#4eac76','#b7efd0','#235b48','#173e33','#80ffb8'],
+ ['#9873d4','#d9c3ff','#563c8f','#35264d','#cf9dff']
+]
+const mimicPalettes=[
+ ['#9e1d43','#ce3151','#361e35','#7c1133'],
+ ['#2476c6','#63adf2','#193251','#215ca0'],
+ ['#24945d','#64d996','#183e2f','#156743'],
+ ['#8752c2','#bd91f5','#3b255d','#673c9a']
+]
+function frost(variant){
+ const [scarf,accent]=frostPalettes[variant]
+ const snow='#dceeff',snowShade='#c4d9ec',coal='#263447',hat='#14202d',trim='#f4a34e',wood='#6a4a36'
  const body=[
   ball(snowShade,0,.28,0,.255,.25,.24),ball(snow,0,.56,0,.225,.23,.22),ball(snow,0,.82,-.018,.205,.199,.198),
   cyl(hat,0,1.015,-.02,.25,.045,.25),cyl(hat,.012,1.10,-.02,.158,.145,.158),cyl(scarf,.012,1.051,-.02,.161,.032,.161),
   cyl(scarf,0,.692,0,.221,.085,.221),box(scarf,-.13,.52,-.197,.12,.25,.045,0,0,-.15),
-  box('#e35054',-.15,.423,-.201,.115,.035,.049,0,0,-.15),
+  box(accent,-.15,.423,-.201,.115,.035,.049,0,0,-.15),
   ball(coal,0,.53,-.219,.032,.032,.024),ball(coal,0,.39,-.235,.032,.032,.025),
   cone(trim,0,.785,-.233,.067,.15,.067,-Math.PI/2), // carrot points forward (-Z).
   box(coal,-.081,.878,-.176,.095,.026,.027,0,0,-.28),
@@ -63,8 +80,8 @@ function frost(){
   ball('#fff2aa',-.076,.84,-.204,.018,.024,.013),ball('#fff2aa',.076,.84,-.204,.018,.024,.013)]
  return {body:bake(body),leg:bake(leg),eyes:bake(eyes),legX:.105,legY:.15}
 }
-function runner(){
- const skin='#3f8eb1',ice='#88daed',deep='#215471',navy='#172c4b',white='#d5f8ff',cyan='#69e5fa'
+function runner(variant){
+ const [skin,ice,deep,navy,cyan]=runnerPalettes[variant],white='#d5f8ff'
  const body=[
   ico(deep,0,.38,0,.18,.18,.13),ico(skin,0,.57,-.018,.226,.25,.145),ico(skin,0,.82,-.035,.215,.20,.18),
   cone(ice,-.213,.865,-.015,.095,.23,.076,0,0,-1.05),cone(ice,.213,.865,-.015,.095,.23,.076,0,0,1.05),
@@ -82,8 +99,8 @@ function runner(){
   box('#ffffff',-.081,.831,-.213,.024,.027,.007),box('#ffffff',.081,.831,-.213,.024,.027,.007)]
  return {body:bake(body),leg:bake(leg),eyes:bake(eyes),legX:.107,legY:.245}
 }
-function mimic(){
- const paper='#9e1d43',paper2='#ce3151',ribbon='#e7b44b',dark='#361e35',teeth='#f7efd9'
+function mimic(variant){
+ const [paper,paper2,dark,accent]=mimicPalettes[variant],ribbon='#e7b44b',teeth='#f7efd9'
  const base=[
   box(paper,0,.23,0,.51,.43,.50),
   box(paper2,0,.045,0,.52,.055,.51),
@@ -91,7 +108,7 @@ function mimic(){
   box(ribbon,0,.223,-.255,.086,.434,.013),box(ribbon,0,.223,.255,.086,.434,.013),
   box(ribbon,-.258,.223,0,.013,.434,.086),box(ribbon,.258,.223,0,.013,.434,.086),
   ...[-.16,-.08,.08,.16].map(x=>cone(teeth,x,.462,-.224,.035,.069,.033)),
-  box('#7c1133',0,.384,-.25,.34,.057,.016)
+  box(accent,0,.384,-.25,.34,.057,.016)
  ]
  // Lid coordinates are relative to its rear hinge; its forward side (-Z)
  // lifts up when rotated about X, revealing the little monster's eyes/mouth.
@@ -108,9 +125,10 @@ function mimic(){
   ball('#d83a39',-.105,.404,-.289,.025,.036,.008),ball('#d83a39',.105,.404,-.289,.025,.036,.008)]
  return {body:bake(base),leg:bake(leg),eyes:bake(eyes),lid:bake(lid),legX:.15,legY:.118}
 }
-function geometrySet(type){
- if(!cache.has(type))cache.set(type,type==='runner'?runner():type==='mimic'?mimic():frost())
- return cache.get(type)
+function geometrySet(type,variant){
+ const key=type+':'+variant
+ if(!cache.has(key))cache.set(key,type==='runner'?runner(variant):type==='mimic'?mimic(variant):frost(variant))
+ return cache.get(key)
 }
 export function enemyMaterials(owner){
  // A round owns its material objects just as it does for the original bots.
@@ -123,7 +141,7 @@ function mesh(geo,mat,shadow=true){
  const m=new T.Mesh(geo,mat);m.castShadow=shadow;m.receiveShadow=shadow;return m
 }
 export function makeEnemyModel(p,materials){
- const type=p.enemyType,b=geometrySet(type),root=new T.Group(),body=new T.Group()
+ const type=p.enemyType,b=geometrySet(type,characterVariant(p.variant)),root=new T.Group(),body=new T.Group()
  root.add(body);body.add(mesh(b.body,materials.main))
  const legs=[-1,1].map(side=>{
   const g=new T.Group();g.position.set(side*b.legX,b.legY,0);g.add(mesh(b.leg,materials.main));root.add(g);return g

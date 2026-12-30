@@ -1,6 +1,8 @@
 import * as T from './vendor/three.module.js'
 import {isChristmas,winterStone,winterFloor,winterSnow,addChristmasScenery} from './christmas-theme.mjs'
 import {enemyMaterials,makeEnemyModel,animateEnemyModel} from './enemy-models.mjs'
+import {characterId,characterVariant} from './characters.mjs'
+import {makeNameplate,updateNameplate} from './nameplates.mjs'
 import {GRAPHICS_PRESETS,effectivePixelRatio,ShadowRefresh} from './graphics-quality.mjs'
 import {ExplosionEffects} from './explosion-effects.mjs'
 import {FirstPersonHands,availableBombs,renderWorldAndHands} from './viewmodel.mjs'
@@ -316,12 +318,15 @@ export class Scene {
   group.add(mesh(sphere,this.sparkMat,.144,.49,0,.035,.035,.035,false))
   group.position.set(x,0,z);return group
  }
- actor(p){
-  if(p.bot&&p.enemyType){
+ actor(p,withNameplate=true){
+  const model=p.bot&&p.enemyType?p.enemyType:characterId(p.characterId)
+  if(model!=='bomber'){
    this.enemyMats??=enemyMaterials(this)
-   return makeEnemyModel(p,this.enemyMats)
+   const actor=makeEnemyModel({...p,enemyType:model,enemyState:p.bot?p.enemyState:'active'},this.enemyMats)
+   if(withNameplate)this.labelActor(actor,p)
+   return actor
   }
-  const g=new T.Group,skin=this.skinM[p.skin%4]
+  const g=new T.Group,skin=this.skinM[characterVariant(p.variant??p.skin)]
   meshbox(g,this.darkM,0,.065,0,.28,.12,.24)
   const leg1=meshbox(g,this.darkM,-.08,.22,0,.13,.27,.15)
   const leg2=meshbox(g,this.darkM,.08,.22,0,.13,.27,.15)
@@ -334,7 +339,11 @@ export class Scene {
   }
   for(const x of [-.25,.25])g.add(mesh(sphere,skin,x,.4,0,.087,.17,.09))
   meshbox(g,this.darkM,0,.42,.16,.24,.27,.14)
-  g.userData={legs:[leg1,leg2]};return g
+  g.userData={legs:[leg1,leg2]};if(withNameplate)this.labelActor(g,p);return g
+ }
+ labelActor(actor,p){
+  const label=makeNameplate(this,p)
+  if(label){actor.userData.nameplate=label;actor.add(label)}
  }
  burst(g,ev){
   if(ev.type==='crate')this.effects?.crate(ev.cell)
@@ -407,6 +416,12 @@ export class Scene {
    }
    // Mouse look is independent of physics and position interpolation.
    this.camera.rotation.set(pitch,-yaw,0)
+  }
+  // Nameplates use the rendered positions, have normal depth testing, and
+  // require at most one small sprite draw per nearby visible opponent.
+  for(const p of g.players){
+   const o=this.players.get(p.id),label=o?.userData.nameplate
+   if(label)updateNameplate(label,p,Math.hypot(o.position.x-this.camera.position.x,o.position.z-this.camera.position.z))
   }
   this.effects?.update(dt,this.camera,g.field,!demo&&viewActive&&!this.reduceMotion?.matches)
   this.hands.update(dt,{

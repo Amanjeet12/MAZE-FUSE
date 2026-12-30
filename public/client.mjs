@@ -2,6 +2,8 @@ import {W,H,cell,center,colors,createGame,controls,advance,makeField,interpolati
 import {Scene} from './scene.mjs'
 import {RoomMovement,ROOM_POLL_MS} from './room-movement.mjs'
 import {RoomSocket} from './room-socket.mjs'
+import {characterId,characterInfo,characterColor} from './characters.mjs'
+import {CharacterPicker} from './character-picker.mjs'
 import {GraphicsQuality,validQuality,qualityLabel} from './graphics-quality.mjs'
 import {visualTheme,roomTheme,isChristmas,christmasMapColors} from './christmas-theme.mjs'
 import {SpatialAudio} from './spatial-audio.mjs'
@@ -35,6 +37,8 @@ let layout='classic',theme='temple',screen='menu',g=null,meId='you',mode='battle
 let loadingRound=null,lastPreview=-Infinity,lastStat=0,toastTimer=0,lockWanted=false,drag=null,busy=false
 const keys=new Set(),held=new Set()
 let transport=null,inputTimer=0,pingTimer=0,roomActionBusy=false,lastLobbyInput=-Infinity
+let selectedCharacter='bomber',pendingRoomAction=null
+try{selectedCharacter=characterId(localStorage.getItem('maze-fuse-character'))}catch{}
 const audio=new SpatialAudio()
 const christmasMusic=new Audio(new URL('./christmas-music.wav',import.meta.url))
 christmasMusic.loop=true;christmasMusic.volume=.3
@@ -67,7 +71,7 @@ function cancelWarmup(){
 function show(view){
  if(view!=='game')cancelWarmup()
  screen=view;for(const id of ['menu','lobby','hud'])$(id).hidden=(id==='hud'?view!=='game':id!==view)
- $('joinBox').hidden=true;$('roundMenu').hidden=true;syncChristmasMusic()
+ $('joinBox').hidden=true;$('characterPicker').hidden=true;$('menu').inert=false;$('roundMenu').hidden=true;syncChristmasMusic()
 }
 function preview(){
  audio.stopAll()
@@ -193,7 +197,14 @@ function lobbyView(){
  for(let i=0;i<4;i++){
   const p=room.players[i],div=document.createElement('div'),title=document.createElement('b'),status=document.createElement('span')
   div.className='member';title.textContent=p?.name||(room.bots?'Bot slot':'Waiting…');status.textContent=p?(p.id===room.me?'YOU ':'')+(i===0?'HOST':'PLAYER'):(room.bots?'BOT':'OPEN')
-  if(p)title.style.color=colors[p.skin];div.append(title,status);$('members').append(div)
+  if(p){
+   title.style.color=colors[p.skin]
+   const info=document.createElement('div'),model=document.createElement('small'),swatch=document.createElement('i')
+   info.className='member-details';swatch.className='character-swatch';swatch.style.background=characterColor(p.characterId,p.variant)
+   model.append(swatch,document.createTextNode(characterInfo(p.characterId).name))
+   info.append(title,model);div.append(info,status)
+  }else div.append(title,status)
+  $('members').append(div)
  }
  const host=room.players[0]?.id===room.me
  $('bots').hidden=!host;$('bots').textContent='Bots '+(room.bots?'ON':'OFF');$('start').hidden=!host;$('start').disabled=!room.bots&&room.players.length<2
@@ -246,7 +257,7 @@ async function connect(action){
    onExpired:message=>{if(transport===candidate){retire();toast(message)}}
   })
   transport=candidate
-  const {state:r,timing}=await candidate.enter({action,code:$('roomCode').value.toUpperCase(),name:name(),layout,theme:roomTheme(theme)})
+  const {state:r,timing}=await candidate.enter({action,code:$('roomCode').value.toUpperCase(),name:name(),layout,theme:roomTheme(theme),characterId:selectedCharacter})
   if(transport!==candidate)return
   clearRoomMotion();room=r;accept(r,timing);startRoomTimers()
  }catch(e){candidate?.close();if(transport===candidate)transport=null;toast(e.message||'Could not connect')}
@@ -259,9 +270,30 @@ async function roomAction(action){
  finally{if(transport===connection)roomActionBusy=false}
 }
 $('solo').onclick=()=>local(false);$('escape').onclick=()=>local(true)
-$('create').onclick=()=>connect('create');$('join').onclick=()=>{$('joinBox').hidden=false;$('roomCode').focus()}
+const characterPicker=new CharacterPicker({gameScene:scene,selected:selectedCharacter,onSelect:id=>{
+ selectedCharacter=id
+ try{localStorage.setItem('maze-fuse-character',id)}catch{}
+}})
+function chooseCharacter(action){
+ if(busy)return
+ pendingRoomAction=action;$('joinBox').hidden=true;$('menu').inert=true;characterPicker.open(action)
+}
+$('create').onclick=()=>chooseCharacter('create')
+$('join').onclick=()=>{if(!busy){$('joinBox').hidden=false;$('roomCode').focus()}}
 $('cancelJoin').onclick=()=>$('joinBox').hidden=true
-$('joinForm').onsubmit=e=>{e.preventDefault();connect('join')}
+$('joinForm').onsubmit=e=>{e.preventDefault();chooseCharacter('join')}
+$('cancelCharacter').onclick=()=>{
+ if(busy)return
+ $('characterPicker').hidden=true;$('menu').inert=false
+ if(pendingRoomAction==='join'){$('joinBox').hidden=false;$('roomCode').focus()}
+ else $('create').focus()
+ pendingRoomAction=null
+}
+$('confirmCharacter').onclick=async()=>{
+ if(busy||!pendingRoomAction)return
+ characterPicker.setBusy(true)
+ try{await connect(pendingRoomAction)}finally{characterPicker.setBusy(false)}
+}
 $('start').onclick=()=>roomAction('start');$('bots').onclick=()=>roomAction('bots')
 $('leave').onclick=retire;$('quit').onclick=retire;$('pauseBtn').onclick=pause;$('resume').onclick=resume
 $('again').onclick=()=>room?roomAction('start'):local(mode==='escape')

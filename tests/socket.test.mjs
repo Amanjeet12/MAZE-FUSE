@@ -87,7 +87,7 @@ test('transport reconnects, resumes the same player, and clears held movement',a
  const a=client(),b=client();
  const host=await a.enter({action:'create'});
  const code=host.code;
- const guest=await b.enter({action:'join',code});
+ const guest=await b.enter({action:'join',code,characterId:'mimic'});
  const start=await a.action({action:'start',code});
  await until(()=>b.state.game?.start===start.game.start);
  b.transport.input({round:start.game.start,seq:5,drop:0,mx:1,mz:0,yaw:0});
@@ -98,6 +98,7 @@ test('transport reconnects, resumes the same player, and clears held movement',a
  await until(()=>a.state.game.players.find(p=>p.id===guest.me).mx===0);
  await until(()=>b.status.includes('restored'),7000);
  assert.equal(b.state.me,guest.me);
+ assert.equal(b.state.players.find(p=>p.id===guest.me).characterId,'mimic');
  assert.equal(b.state.code,code);
  assert.equal(b.state.players.length,2);
  assert(b.transport.ready);
@@ -120,3 +121,19 @@ test('private snapshot is read-only, expired players cannot resume',()=>{
  now+=5001;rooms.tick();
  assert.equal(rooms.handle({action:'resume',code:created.code,token}).status,400);
 });
+
+test('Socket.IO selection sends model and server-assigned duplicate color to every player',async t=>{
+ const {client,base}=await setup(t)
+ const html=await (await fetch(base)).text()
+ assert.match(html,/id="characterPicker"/);assert.match(html,/id="characterChoices"/)
+ const a=client(),b=client(),c=client(),d=client()
+ const host=await a.enter({action:'create',characterId:'runner'})
+ const code=host.code
+ for(const p of [b,c,d])await p.enter({action:'join',code,characterId:'runner',variant:0})
+ await until(()=>a.state.players.length===4)
+ assert.deepEqual(a.state.players.map(p=>[p.characterId,p.variant]),[['runner',0],['runner',1],['runner',2],['runner',3]])
+ const round=await a.action({action:'start',code})
+ await until(()=>d.state.game?.start===round.game.start)
+ assert.deepEqual(d.state.game.players.map(p=>[p.characterId,p.variant]),round.game.players.map(p=>[p.characterId,p.variant]))
+ assert(d.state.game.players.every(p=>!p.bot&&!p.enemyType))
+})

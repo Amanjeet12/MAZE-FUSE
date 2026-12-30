@@ -1,3 +1,4 @@
+import {characterId,freeVariant} from './characters.mjs'
 import {createEnemyController,enemyTypeFor,ENEMY_TYPES} from './enemy-ai.mjs'
 export const W=15,H=13, STEP=40, DURATION=115000, colors=['#48e6cf','#ff6d53','#fad35a','#9e9eff']
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]]
@@ -45,6 +46,7 @@ export function makeField(layout){
 }
 export function createGame(members,layout,theme,mode,now=Date.now()){
  let botOrdinal=0
+ const appearances=[]
  const field=makeField(layout)
  let exit=spawns[1]
  if(mode==='escape')field[exit]=0
@@ -54,7 +56,12 @@ export function createGame(members,layout,theme,mode,now=Date.now()){
   const i=cell(x,z),choices=dirs.filter(([dx,dz])=>field[neighbor(i,dx,dz)]===0)
   if(choices.length){const [dx,dz]=choices[0];yaw=Math.atan2(dx,-dz)}
   const ordinal=m.bot?botOrdinal++:0,enemyType=m.bot?enemyTypeFor(ordinal,m.enemyType):null
-  return {id:m.id,name:enemyType?ENEMY_TYPES[enemyType].name:m.name,skin:m.skin,bot:!!m.bot,x,z,prevX:x,prevZ:z,yaw,alive:true,capacity:1,range:2,speed:0,frags:0,broken:0,mx:0,mz:0,drop:false,aiAt:m.bot?now+2200+ordinal*40:0,target:-1,lastSeq:0,lastDrop:0,...(enemyType?{enemyType,enemyState:enemyType==='mimic'?'disguised':'patrol'}:{})}
+  // Preserve human model choice separately from the AI type, spawn skin,
+  // speed, bomb capacity and all other simulation attributes.
+  const model=enemyType??characterId(m.characterId)
+  const variant=freeVariant(model,appearances,m.variant)
+  appearances.push({characterId:model,variant})
+  return {id:m.id,characterId:model,variant,name:enemyType?ENEMY_TYPES[enemyType].name:m.name,skin:m.skin,bot:!!m.bot,x,z,prevX:x,prevZ:z,yaw,alive:true,capacity:1,range:2,speed:0,frags:0,broken:0,mx:0,mz:0,drop:false,aiAt:m.bot?now+2200+ordinal*40:0,target:-1,lastSeq:0,lastDrop:0,...(enemyType?{enemyType,enemyState:enemyType==='mimic'?'disguised':'patrol'}:{})}
  }),bombs:[],flames:[],events:[],eventSeq:0,winner:null,result:''}
 }
 export function blastTiles(g,i,range){

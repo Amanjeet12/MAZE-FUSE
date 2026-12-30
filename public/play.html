@@ -35,6 +35,14 @@
  <button id="bots"></button><button id="start" class="primary">Start battle</button><button class="back" id="leave">Leave room</button>
 </div></section>
 <section id="joinBox" class="overlay modal" hidden><div class="dialog"><h2>Join a room</h2><form id="joinForm"><input id="roomCode" maxlength="6" placeholder="ROOM CODE" required autocomplete="off"><button class="primary">Join battle</button></form><button id="cancelJoin" class="back">Back</button></div></section>
+<section id="characterPicker" class="overlay modal" role="dialog" aria-modal="true" aria-labelledby="characterTitle" hidden>
+ <div class="dialog character-dialog">
+  <h2 id="characterTitle">Choose your character</h2>
+  <p>All characters have equal abilities. Matching characters receive different colors.</p>
+  <div id="characterChoices" class="character-grid" role="group" aria-label="Character appearance"></div>
+  <div class="character-actions"><button id="cancelCharacter" class="back" type="button">Back</button><button id="confirmCharacter" class="primary" type="button">Join room</button></div>
+ </div>
+</section>
 <div id="hud" hidden>
  <div class="hud-top"><button id="pauseBtn" title="Menu" aria-label="Pause">Ⅱ</button><div class="timer"><span id="time">1:55</span><small id="mission">LAST PLAYER STANDING</small></div><div class="alive"><span id="alive">4/4</span><small>ALIVE</small></div></div>
  <div id="countdown"></div>

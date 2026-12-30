@@ -68,7 +68,7 @@ export function attachRoomSockets(server,rooms){
    if(action!=='create'&&!roomPattern.test(code))return ack(failure('Invalid room code.'));
    if(entering&&socket.data.code)return ack(failure('Leave your current room first.'));
    if(!entering&&socket.data.code!==code)return ack(failure('Not a member of this room.'));
-   const r=rooms.handle({action,token,code,name:data.name,layout:data.layout,theme:data.theme});
+   const r=rooms.handle({action,token,code,name:data.name,layout:data.layout,theme:data.theme,characterId:data.characterId});
    if(r.status!==200)return ack(r.body);
    if(entering){
     socket.data.code=r.body.code;
