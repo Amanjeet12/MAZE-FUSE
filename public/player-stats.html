@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Maze Fuse · Player stats</title>
+<link rel="stylesheet" href="/game.css"><link rel="stylesheet" href="/feedback-admin.css"><link rel="stylesheet" href="/player-stats.css">
+</head>
+<body class="feedback-admin">
+<main class="inbox player-analytics">
+ <header class="inbox-header"><div class="logo"><span>MAZE<span class="accent">FUSE</span></span></div><nav class="inbox-nav"><a href="/feedback-admin.html">Feedback</a><a href="/">Back to game</a></nav></header>
+ <h1>Player stats</h1>
+ <section id="statsLogin" class="inbox-login">
+  <form id="statsLoginForm"><label for="statsKey">Private admin access key</label><input id="statsKey" type="password" required autocomplete="off" placeholder="Enter access key"><button class="primary" type="submit">Open player stats</button></form>
+ </section>
+ <p id="statsStatus" role="status" aria-live="polite"></p>
+ <section id="statsContent" hidden>
+  <div class="stats-toolbar"><div><h2>Gameplay overview</h2><small id="statsUpdated"></small></div><button id="statsRefresh" type="button">Refresh</button><button id="statsLogout" type="button">Lock dashboard</button></div>
+  <div class="analytics-overview" id="analyticsOverview"></div>
+  <div class="analytics-panels">
+   <section class="analytics-panel"><h2>Map popularity</h2><div id="mapPopularity"></div></section>
+   <section class="analytics-panel"><h2>Play mode</h2><div id="modePopularity"></div></section>
+  </div>
+  <section class="analytics-panel analytics-players">
+   <div class="stats-toolbar"><div><h2>Players</h2><small id="statsPageInfo"></small></div></div>
+   <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Player</th><th>Status</th><th>Rounds</th><th>Play time</th><th>Wins</th><th>Last map</th><th>Last seen</th></tr></thead><tbody id="playerRows"></tbody></table></div>
+   <div id="playerDetails" hidden></div>
+   <nav class="inbox-pagination" aria-label="Player pages"><button id="statsPrev" type="button">Previous</button><button id="statsNext" type="button">Next</button></nav>
+  </section>
+  <p class="analytics-note">Counts cover participating guest browsers, not verified people. Activity is estimated from recent gameplay heartbeats; solo and multiplayer results are client-reported. A room battle counts once per participating player.</p>
+ </section>
+</main>
+<script type="module" src="/player-stats-admin.mjs"></script>
+</body>
+</html>

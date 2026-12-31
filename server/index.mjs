@@ -8,6 +8,13 @@ import { attachRoomSockets } from './socket.mjs';
 import { createFeedbackHandler } from './feedback.mjs';
 import { STEP } from '../public/engine.mjs';
 
+// Analytics is an optional add-on. A missing/broken analytics module must
+// never prevent the web server or Socket.IO room service from starting.
+let createPlayerStatsHandler=null;
+try { ({createPlayerStatsHandler}=await import('./player-stats.mjs')); }
+catch { console.warn('Player stats module unavailable; game server will continue.'); }
+
+
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -20,7 +27,10 @@ const types = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function createApp({feedbackOptions} = {}) {
+export function createApp({feedbackOptions,playerStatsOptions} = {}) {
+  let playerStats=null;
+  try { playerStats=createPlayerStatsHandler?.(playerStatsOptions); }
+  catch { console.warn('Player stats initialization failed; game server will continue.'); }
   const feedback = createFeedbackHandler(feedbackOptions);
   const rooms = createRoomService();
   function json(res, status, body) {
@@ -31,6 +41,11 @@ export function createApp({feedbackOptions} = {}) {
     try {
       const url = new URL(req.url, 'http://localhost');
       if (await feedback(req,res,url,json)) return;
+      if (url.pathname === '/api/player-stats' || url.pathname === '/api/player-stats/admin') {
+        if (!playerStats) return json(res,503,{error:'Player stats unavailable. Gameplay is unaffected.'});
+        await playerStats(req,res,url,json);
+        return;
+      }
       if (req.method === 'POST' && url.pathname === '/api/room') {
         if (!req.headers['content-type']?.includes('application/json')) {
           return json(res, 400, { error: 'Expected JSON' });
@@ -64,8 +79,8 @@ export function createApp({feedbackOptions} = {}) {
       res.writeHead(200, {
         'Content-Type': types[path.extname(filename)],
         'Content-Length': info.size,
-        'Cache-Control': pathname==='/feedback-admin.html' ? 'no-store' : 'no-cache',
-        ...(pathname==='/feedback-admin.html' ? {'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex, nofollow'} : {}),
+        'Cache-Control': ['/feedback-admin.html','/player-stats.html'].includes(pathname) ? 'no-store' : 'no-cache',
+        ...(['/feedback-admin.html','/player-stats.html'].includes(pathname) ? {'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex, nofollow'} : {}),
         'X-Content-Type-Options': 'nosniff',
       });
       if (req.method === 'HEAD') return res.end();

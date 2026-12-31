@@ -27,3 +27,5 @@ html:has(body.feedback-admin),body.feedback-admin{height:auto;min-height:100%;ov
 .record-footer button{margin-left:auto;font-size:12px;min-height:34px;padding:6px 10px;color:#ffbcae;background:#412d2d;border-color:#815349}
 .inbox-pagination{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 @media(max-width:600px){.inbox{padding:17px 13px}.record-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.record-head time{margin-left:0}.inbox-toolbar{flex-wrap:wrap}.inbox-toolbar>div{flex-basis:100%}.feedback-record{padding:13px}}
+
+.inbox-nav{display:flex;align-items:center;gap:15px;flex-wrap:wrap;justify-content:flex-end}

@@ -151,3 +151,8 @@ body[data-theme="christmas"] #vignette{background:radial-gradient(ellipse at cen
 #feedbackStatus[data-type="error"]{background:#512e2d;color:#ffd1bf}
 #submitFeedback{width:100%;margin-top:4px}
 @media(max-width:450px){.feedback-dialog{padding:17px}.feedback-heading h2{font-size:23px}}
+
+/* Optional analytics; statistics themselves are only available in the admin inbox. */
+.stats-choice{max-width:550px;display:flex;align-items:flex-start;gap:9px;margin-top:12px;color:#c2d6cc;font:600 12px/1.4 system-ui;cursor:pointer}
+.stats-choice input{flex:none;width:16px;height:16px;padding:0;margin:1px 0 0;accent-color:#e6b85d;cursor:pointer}
+.stats-choice small{display:block;margin-top:2px;color:#a4beb3;font:11px/1.4 system-ui}

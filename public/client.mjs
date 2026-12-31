@@ -15,6 +15,61 @@ import {Diagnostics} from './performance.mjs'
 import {isLocalPlantEvent} from './viewmodel.mjs'
 const $=id=>document.getElementById(id)
 const touch=matchMedia('(pointer:coarse)').matches
+// BEGIN optional analytics bridge
+// The game must start and continue if analytics is missing, blocked, or broken.
+// Do not await the optional import or let telemetry errors reach the frame loop.
+function createOptionalPlayerStats({choice,storage,load=()=>import('./player-stats.mjs'),warn=error=>console.warn('Player stats unavailable; gameplay continues.',error)}={}){
+ let impl=null,round=null,active=false,enabled=false,failed=false
+ function unavailable(error){
+  if(failed)return
+  failed=true
+  const previous=impl;impl=null
+  try{previous?.stopTimer()}catch{}
+  if(choice){choice.checked=false;choice.disabled=true;choice.title='Player statistics unavailable; gameplay is unaffected.'}
+  try{warn(error)}catch{}
+ }
+ function call(method,args){
+  if(!impl||failed)return
+  try{
+   const result=impl[method](...args)
+   if(result&&typeof result.then==='function')Promise.resolve(result).catch(unavailable)
+  }catch(error){unavailable(error)}
+ }
+ function persist(){
+  try{
+   storage?.setItem('maze-fuse-stats-enabled',enabled?'on':'off')
+   if(!enabled)storage?.removeItem('maze-fuse-stats-guest')
+  }catch{}
+ }
+ const facade={
+  prepare(info){round=info;active=false;call('prepare',[info])},
+  activity(value){
+   value=!!value
+   if(active===value)return
+   active=value;call('activity',[value])
+  },
+  finish(outcome,score){round=null;active=false;call('finish',[outcome,score])}
+ }
+ // Older cached HTML or a missing preference control is safe: no stats.
+ if(!choice)return facade
+ try{enabled=storage?.getItem('maze-fuse-stats-enabled')!=='off'}catch{enabled=true}
+ choice.checked=enabled
+ choice.addEventListener('change',()=>{
+  enabled=choice.checked;persist();call('setEnabled',[enabled])
+  if(enabled&&round){call('prepare',[round]);if(active)call('activity',[true])}
+ })
+ Promise.resolve().then(load).then(({PlayerStats})=>{
+  if(failed)return
+  const instance=new PlayerStats({storage})
+  impl=instance;call('setEnabled',[enabled])
+  if(round){call('prepare',[round]);if(active)call('activity',[true])}
+ }).catch(unavailable)
+ return facade
+}
+// END optional analytics bridge
+let statsStorage
+try{statsStorage=window.localStorage}catch{}
+const playerStats=createOptionalPlayerStats({choice:$('playerStatsChoice'),storage:statsStorage})
 let savedQuality='auto'
 try{const v=localStorage.getItem('maze-fuse-graphics');if(validQuality(v))savedQuality=v}catch{}
 let scene
@@ -86,6 +141,7 @@ function cancelWarmup(){
  loadingRound=null;$('graphicsLoading').hidden=true
 }
 function show(view){
+ if(view!=='game')playerStats.finish('quit')
  if(view!=='menu'&&$('feedbackDialog')?.open)$('feedbackDialog').close()
  graphicsMenu.close()
  if(view!=='game')cancelWarmup()
@@ -165,6 +221,7 @@ function setGame(newGame,id){
   audio.stopAll()
   roundStamp=g.start;eventId=0;paused=false;finished=false;drops=0;freeze()
   const p=g.players.find(p=>p.id===id)||g.players[0]
+  playerStats.prepare({nickname:p.name,layout:g.layout,theme:g.theme,game_mode:g.mode,online:!!room})
   yaw=p.yaw;pitch=0;scene.setup(g);document.body.dataset.theme=scene.theme;scene.camera.position.set(p.x,.83,p.z);scene.camera.rotation.set(0,-yaw,0);audio.update(scene.camera,g.field);show('game')
   warmupRound(g,p)
   syncChristmasMusic()
@@ -190,7 +247,7 @@ function enterPointer(){
 function unlock(){lockWanted=false;if(document.pointerLockElement)document.exitPointerLock()}
 function pause(){
  if(screen!=='game'||finished||loadingRound)return
- paused=true;graphics.reset();freeze();unlock();audio.stopAll();syncChristmasMusic()
+ paused=true;playerStats.activity(false);graphics.reset();freeze();unlock();audio.stopAll();syncChristmasMusic()
  $('roundMenu').hidden=false;$('resultLabel').textContent='';$('resultTitle').textContent=room?'Match menu':'Paused';$('resultDesc').textContent=room?'The battle continues online.':'Resume when you are ready.'
  $('resume').hidden=false;$('again').hidden=true;$('backLobby').hidden=true;syncVoicePanel()
 }
@@ -202,6 +259,7 @@ function drop(){if(screen==='game'&&!loadingRound&&!paused&&!finished&&g.clock>=
 function result(){
  if(finished)return;finished=true;freeze();unlock();syncChristmasMusic()
  const p=g.players.find(p=>p.id===meId),won=g.winner===meId
+ playerStats.finish(won?'win':g.mode==='escape'||g.result==='eliminated'?'loss':g.winner===''?'draw':'loss',p)
  $('resultLabel').textContent=g.mode==='escape'?'ESCAPE MODE':'MATCH COMPLETE'
  $('resultTitle').textContent=won?(g.mode==='escape'?'You escaped!':'Victory!'):g.winner===''?(g.result==='timeout'?'Time’s up':g.mode==='escape'?'Knocked out':'Draw'):(g.players.find(p=>p.id===g.winner)?.name||'Opponent')+' wins'
  $('resultDesc').textContent='Crates broken: '+(p?.broken||0)+'  ·  Knockouts: '+(p?.frags||0)
@@ -327,8 +385,8 @@ $('again').onclick=()=>room?roomAction('start'):local(mode==='escape')
 $('backLobby').onclick=()=>roomAction('lobby')
 $('copy').onclick=async()=>{const link=location.origin+location.pathname+'#'+room.code;try{await navigator.clipboard.writeText(link);toast('Invite link copied')}catch{prompt('Copy invite link',link)}}
 if(/^#[A-Z0-9]{6}$/i.test(location.hash)){$('roomCode').value=location.hash.slice(1).toUpperCase();$('joinBox').hidden=false}
-document.addEventListener('visibilitychange',()=>{graphics.reset();if(document.hidden){freeze();diagnostics.skip();audio.stopAll()}syncChristmasMusic()})
-window.addEventListener('pagehide',()=>voice.leave())
+document.addEventListener('visibilitychange',()=>{graphics.reset();if(document.hidden){playerStats.activity(false);freeze();diagnostics.skip();audio.stopAll()}syncChristmasMusic()})
+window.addEventListener('pagehide',event=>{if(event.persisted)playerStats.activity(false);else playerStats.finish('quit');voice.leave()})
 window.addEventListener('keydown',e=>{
  if(e.target?.closest?.('#voiceWidget')&&e.code!=='Escape')return
  if(!e.repeat&&room&&screen==='game'&&e.code==='KeyV'){
@@ -401,6 +459,7 @@ function frame(t){
   if(!profile&&diagnostics.active)diagnostics.skip()
   let mark=profile?performance.now():0,explosions=0
   let p=g.players.find(p=>p.id===meId)
+  playerStats.activity(!!(inPlay&&p?.alive&&(!room||transport?.ready)))
   if(!paused&&!finished){
    if(keys.has('ArrowLeft'))yaw-=dt*1.65
    if(keys.has('ArrowRight'))yaw+=dt*1.65
